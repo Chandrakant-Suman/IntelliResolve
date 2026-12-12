@@ -6,3 +6,4 @@ Use one FastAPI process and explicit storage selection. SQLite keeps local runs 
 ADR 2 Use bounded LangGraph turns with explicit offline heuristics to avoid mandatory API costs. Offline interpretation is limited and confidence is uncalibrated.
 ADR 3 Use disposable synthetic SQLite fixtures and allowlisted strategy diffs. No generated code execution or remote PR publication. Dialer probe checks hour 19 only.
 ADR 4 Require structured field edits and independent review. Conservative field conflicts need human resolution. Tickets stay local.
+ADR 5 Local model and FAISS optional for memory limits. Lexical fallback tested. Similarity flags candidates only. Single scheduler process with daily in-app reminders. No remote sync.

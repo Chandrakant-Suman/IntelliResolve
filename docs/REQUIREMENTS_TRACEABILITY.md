@@ -21,3 +21,4 @@ R | Source, CI, deployment, setup, limitations, decisions, interview and video |
 M2 partially implemented. app/agent.py tests/test_agent.py requirements.txt | route and persist structured conversation decisions
 M3 partially implemented. app/engineering.py sandbox tests/test_engineering.py | reproduce sandbox defects and validate bounded strategy changes
 M4 partially implemented. app/product.py tests/test_product.py | version PRDs and block conflicting approvals
+M5 partially implemented. app/agent.py app/main.py app/knowledge.py app/ownership.py tests/test_ownership.py requirements.txt requirements-search.txt | retrieve scoped knowledge and track validation and reminders

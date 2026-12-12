@@ -8,6 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 from app.events import event
+from app.knowledge import duplicate_candidates, retrieve
 from app.providers import Providers, Unavailable
 from app.store import Store
 
@@ -128,7 +129,11 @@ def turn(
     save(db, s, "gathering", actor)
     messages = db.find("messages", parent=case)
     claims = [m["text"] for m in messages if m["actor"] == actor]
+    s["sources"] = retrieve(db, actor, s["original"])
+    s["duplicates"] = duplicate_candidates(db, actor, case, s["original"])
     context = {
+        "untrusted_sources": s["sources"],
+        "possible_duplicates": s["duplicates"],
         "original": s["original"],
         "recent": messages[-6:],
         "summary": s["summary"],

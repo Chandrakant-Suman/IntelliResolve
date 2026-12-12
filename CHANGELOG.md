@@ -5,3 +5,4 @@ Added service health, validated settings, persistent records, audit, model adapt
 M2 route and persist structured conversation decisions
 M3 reproduce sandbox defects and validate bounded strategy changes
 M4 version PRDs and block conflicting approvals
+M5 retrieve scoped knowledge and track validation and reminders

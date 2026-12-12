@@ -3,12 +3,15 @@ from contextlib import asynccontextmanager
 from time import monotonic
 from uuid import uuid4
 
+from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.config import Settings
 from app.events import configure, correlation, event
+from app.knowledge import publish
+from app.ownership import reminders
 from app.store import Store
 
 
@@ -24,10 +27,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(api):
         configure(cfg.log_level, cfg.app_env != "development")
         api.state.store = Store(cfg)
+        if not api.state.store.find("knowledge", parent="shared"):
+            publish(
+                api.state.store,
+                "Synthetic dialer manual",
+                "Customer calls stop at 19:00 local time. Verify current configuration.",
+            )
+            publish(
+                api.state.store,
+                "Synthetic ledger manual",
+                "Collection totals count each paid transaction once. Exclude pending entries.",
+            )
+        reminders(api.state.store)
+        scheduler = BackgroundScheduler()
+        scheduler.add_job(
+            reminders, "interval", minutes=30, args=[api.state.store], max_instances=1
+        )
+        scheduler.start()
         event("startup")
         try:
             yield
         finally:
+            scheduler.shutdown()
             api.state.store.close()
 
     api = FastAPI(title="IntelliResolve", lifespan=lifespan)
