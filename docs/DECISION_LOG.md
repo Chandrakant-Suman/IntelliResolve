@@ -1,0 +1,5 @@
+# Decisions
+
+## ADR 1 • Data ownership
+
+Use one FastAPI process and explicit storage selection. SQLite keeps local runs free and reproducible. Mongo supports shared hosting. Automatic failover could split approvals across databases. Fail closed instead and accept downtime. Keep credentials server-side. Add packages only when they own executable behavior.
