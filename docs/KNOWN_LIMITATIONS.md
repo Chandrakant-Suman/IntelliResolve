@@ -1,8 +1,8 @@
-# Limits
-M1 supplies service infrastructure. Live MongoDB and model calls require external configuration. Billing status cannot be established from an API key. Use only accounts with billing disabled. The request budget counts generation attempts including their availability probe. A database outage stops work. No production deployment or video yet.
-M2 Use bounded LangGraph turns with explicit offline heuristics to avoid mandatory API costs. Offline interpretation is limited and confidence is uncalibrated.
-M3 Use disposable synthetic SQLite fixtures and allowlisted strategy diffs. No generated code execution or remote PR publication. Dialer probe checks hour 19 only.
-M4 Require structured field edits and independent review. Conservative field conflicts need human resolution. Tickets stay local.
-M5 Local model and FAISS optional for memory limits. Lexical fallback tested. Similarity flags candidates only. Single scheduler process with daily in-app reminders. No remote sync.
-M6 Argon2 and expiring in-memory sessions avoid stored bearer credentials. Single-process staff workspace only. See SECURITY.md for limitations.
-M7 Keep deterministic tests separate from live inference. Deployment is opt-in and exact-SHA gated. Coverage and secret checks run in CI. Static and dependency scans are not included.
+# Known limitations
+
+- Only the deterministic local path is verified end to end. It misclassified 11 of 25 examples. Confidence is uncalibrated. An LLM may hallucinate facts despite schema checks. Free access and quotas vary by account. Requests stop on budget exhaustion.
+- One application process serializes mutations. Sessions expire on restart. A storage failure between writes can leave a partial action requiring reconciliation. No distributed locks, login rate limiting or tenant isolation. Use synthetic data only. Production secrets and real customer records are out of scope.
+- Three synthetic probes cover ledger, reports and a fixed 19:00 calling check. No general code repair or production mutation. A temporary directory gives cleanup, not OS-level isolation. Only predefined strategies execute. Conflicts are field differences, including harmless paraphrases.
+- Optional semantic retrieval was not exercised. Lexical overlap misses synonyms. Duplicate suggestions require review. The system does not retrain a model or ingest all historical PRDs automatically. Reminders depend on a running single worker and cannot guarantee delivery while asleep.
+- GitHub draft publication uses a dedicated sandbox and one strategy file. HTTP fixtures cover draft creation. Real publication, remote issue status updates, GitHub retry reconciliation and sandbox repository CI remain unverified or absent. No branch protection was configured.
+- No verified cloud URL, model run, Atlas connection, rollback, demonstration recording or release tag. Static and dependency scanning are absent. CI runs a tracked-file secret check and authorization regression tests. The dashboard shows only collected metrics.

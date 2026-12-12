@@ -1,44 +1,66 @@
-
 # IntelliResolve
 
-> Understand. Investigate. Resolve. Automate.
+[![CI](https://github.com/Chandrakant-Suman/IntelliResolve/actions/workflows/ci.yml/badge.svg)](https://github.com/Chandrakant-Suman/IntelliResolve/actions/workflows/ci.yml)
 
-## Overview
+A requester says the dashboard is wrong. IntelliResolve asks for an example, reconciles a synthetic ledger with the API and proposes a change for review. Product requests take a separate path through discovery, versioned requirements, conflict resolution and stakeholder approval. The requester can confirm the outcome or reopen the issue.
 
-IntelliResolve is an autonomous AI-powered product and engineering agent designed to understand business problems, gather requirements, investigate bugs, and manage issues from identification to resolution.
+```mermaid
+flowchart LR
+ UI[Streamlit] --> API[FastAPI and RBAC]
+ API --> Graph[LangGraph]
+ Graph --> Storage[(SQLite or MongoDB)]
+ Graph --> Evidence[Fixture API and ledger]
+ Graph --> Brief[Versioned PRD]
+ Evidence --> Review[Human review]
+ Brief --> Review
+ Review --> Tracker --> Validation
+```
 
-## Planned Features
+## Run locally on Windows
 
-- Intelligent requirement gathering through AI-driven conversations.
-- Automated issue classification and duplicate detection.
-- Autonomous bug investigation, resolution, and testing.
-- Product Requirement Document (PRD) generation.
-- Engineering ticket creation and progress tracking.
-- Persistent memory and context management.
-- Human-in-the-loop approval and role-based access control.
-- AI evaluation, failure recovery, and audit logging.
-
-## Project Objective
-
-Reduce manual intervention in product and engineering workflows while ensuring reliability, transparency, and accountability through Agentic AI.
-
-## Development Status
-
-Module 1 provides the service foundation. See [coverage](docs/REQUIREMENTS_TRACEABILITY.md) and [limitations](docs/KNOWN_LIMITATIONS.md).
-
-### Local setup (PowerShell, Python 3.12)
+Use Python 3.12. From the repository root in PowerShell, skip environment creation and installation if the project environment is already provisioned.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m uvicorn app.main:app
 ```
 
-In another terminal run `.\.venv\Scripts\python.exe -m streamlit run frontend/streamlit_app.py`. Check http://127.0.0.1:8000/ready and http://localhost:8501. SQLite works without credentials. For optional settings copy .env.example to .env. Keep free-tier confirmation off until every configured model and account is verified to have billing disabled. Set DATABASE=mongo and MONGODB_URI together to select MongoDB before startup.
+If the Python launcher has a stale path, use a working Python 3.12 executable or `uv venv --python 3.12 .venv` followed by `uv pip install -r requirements-dev.txt`. Provision each synthetic account once. Enter a different private password of at least 12 characters at each prompt.
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python -m app.security requester1 requester
+& $python -m app.security product1 pm
+& $python -m app.security reviewer1 approver
+& $python -m app.security engineer1 engineer
+& $python -m app.security admin1 admin
+$env:SANDBOX_MODE = "fixture"
+& $python -m uvicorn app.main:app
+```
+
+Check [readiness](http://127.0.0.1:8000/ready). In a second PowerShell terminal start the [workspace](http://localhost:8501).
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run frontend/streamlit_app.py
+```
+
+Sign in as requester1 and follow the [seven-minute walkthrough](docs/DEMO_SCRIPT.md). Use a separate session for review. Every probe gets a fresh disposable fixture. Production data is never needed.
+
+## Configuration and integrations
+
+Defaults use SQLite and offline rules. Copy .env.example to .env only for overrides. Select DATABASE=mongo with MONGODB_URI before starting either the CLI or server. There is no automatic migration. See [access roles](docs/SECURITY.md).
+
+- **Inference** • Pair GEMINI_MODEL and GEMINI_API_KEY or GROQ_MODEL and GROQ_API_KEY. Confirm model support and billing-disabled access against [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [Groq limits](https://console.groq.com/docs/rate-limits) before setting FREE_TIER_CONFIRMED=true. This is operator confirmation. The app cannot detect billing status. Keep all values empty for the offline demo.
+- **Knowledge** • Optional requirements-search.txt enables local MiniLM with FAISS when model files are cached. Otherwise search uses words in common.
+- **GitHub** • Default output is a local ticket or downloadable diff. Only use a dedicated repository ending in -sandbox with main as default and a copy of sandbox/ at its root. Set GITHUB_OWNER, GITHUB_SANDBOX_REPO and a token limited to that sandbox in GITHUB_TOKEN. An independent admin publishes explicitly after review. No auto-merge. For ambiguous remote errors inspect the target and audit before recovery.
+- **Verification** • Run `.\.venv\Scripts\python.exe -m evaluation.run` for JSON and CSV. [Evaluation](docs/EVALUATION_REPORT.md) records 14/25 correct offline labels. See [tests](docs/TEST_REPORT.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISION_LOG.md), [coverage by requirement](docs/REQUIREMENTS_TRACEABILITY.md) and [limits](docs/KNOWN_LIMITATIONS.md).
+- **Delivery** • [CI](docs/CICD.md) checks pushes and pull requests. [Deployment and rollback](docs/DEPLOYMENT.md) describe the opt-in backend gate. No hosted application is verified. Next priorities are independent model evaluation, transactional recovery and remote status synchronization.
 
 ## Author
 
-**Chandrakant Suman**  
-B.Tech - Computer Science and Engineering  
+**Chandrakant Suman**
+B.Tech - Computer Science and Engineering
 MNNIT Allahabad
+
+AI assistance was used for implementation, documentation and test generation.

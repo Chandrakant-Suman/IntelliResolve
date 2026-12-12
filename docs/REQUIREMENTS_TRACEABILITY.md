@@ -1,26 +1,22 @@
-# Assignment coverage
-T is implemented and partially verified by tests/test_foundation.py on SQLite and fixture HTTP. R is partial. Remaining rows are not implemented. File and test columns give targets until verified.
+# Assignment traceability • 13 December 2026
 
-ID | Outcome | Module | File | Acceptance test
+Use the [demo](DEMO_SCRIPT.md) for reproduction and [test report](TEST_REPORT.md) for recorded runs. Paths are relative to the repository. Verification applies to the local configuration.
+
+ID | Requirement | Module and implementation | Evidence and demonstration | Status and limits
 ---|---|---|---|---
-A | Clarify intent, missing facts and assumptions across sessions without repetition | 2 | agent.py | resume and stop
-B | Five categories with evidence and revision | 2,5 | agent.py | reclassify and link duplicate
-C | Reproduce, inspect logs/API/data/source, diagnose, test, propose PR or escalate safely | 3 | sandbox | compare expected and actual
-D | Users, impact, alternatives, dependencies, edge cases, metrics, versioned PRD and approved tickets | 4 | product.py | preserve prior commitments
-E | Blockers, reminders, updates, validation and reopening | 5 | ownership.py | failed confirmation
-F | Resolutions, documentation, PRDs, rules, stale evidence and corrections | 5 | knowledge.py | rank trusted sources
-T | Persistence, observability, cost, recovery | 1 | app | restart and budget
-H | Roles, human gates and audit | 6 | security.py | denied operation
-S1 | Collection totals | 3 | sandbox | reconcile
-S2 | Agent productivity | 4 | product.py | clarify baseline
-S3 | Calling after 7 PM | 3 | sandbox | policy check
-S4 | Contradictory stakeholders | 4 | product.py | block approval
-S5 | Failed fix | 3 | sandbox | preserve failure
-Q | Quality, latency, unseen inputs and faults | 7 | evaluation | repeatable scores
-R | Source, CI, deployment, setup, limitations, decisions, interview and video | 1–8 | docs | clean install and live rehearsal
-M2 partially implemented. app/agent.py tests/test_agent.py requirements.txt | route and persist structured conversation decisions
-M3 partially implemented. app/engineering.py sandbox tests/test_engineering.py | reproduce sandbox defects and validate bounded strategy changes
-M4 partially implemented. app/product.py tests/test_product.py | version PRDs and block conflicting approvals
-M5 partially implemented. app/agent.py app/main.py app/knowledge.py app/ownership.py tests/test_ownership.py requirements.txt requirements-search.txt | retrieve scoped knowledge and track validation and reminders
-M6 partially implemented. app/main.py app/api.py app/security.py tests/test_api.py frontend/streamlit_app.py requirements.txt | enforce role and version gates across API and Streamlit
-M7 partially implemented. .github/workflows app/main.py tests/test_foundation.py frontend/streamlit_app.py requirements-dev.txt evaluation tests/test_workspace.py tests/test_evaluation.py | measure offline routing and verify the UI against a live local API
+A | Interpret intent, challenge assumptions, remember replies, stop clarifying | 2 app/agent.py | tests/test_agent.py revision and bound, S2 | Partially implemented. Offline rules can ask irrelevant questions
+B | Five labels, explanation, revision | 2,5 app/agent.py and knowledge.py | test_categories, test_revision, test_policy | Partially implemented. Duplicate candidates require review
+C | Reproduce, inspect API, records, source and logs, test, review or escalate | 3,8 app/engineering.py, sandbox/service.py, app/github.py | tests/test_engineering.py and test_publication.py | Implemented but partially verified. Synthetic services and fixture GitHub responses
+D | Objectives, users, metrics, dependencies, alternatives, risks, versions and tickets | 4,8 app/product.py | test_stakeholders, S2 and S4 | Partially implemented. Structured edits need human input
+E | Follow-ups, blockers, updates, confirmation, reopening | 5 app/ownership.py | test_owner, Tracker | Partially implemented. In-app updates only, no remote status sync
+F | Rules, history, duplicate evidence, corrections and outdated knowledge | 5 app/knowledge.py | test_owner and Knowledge | Partially implemented. Latest per source, no cross-source conflict resolution
+T | Dynamic graph, persistence, tool selection, recovery, latency and cost | 1–5 app/store.py, providers.py, agent.py | tests/test_foundation.py and test_agent.py | Implemented but partially verified. SQLite and mock HTTP tested
+H | Authorization, audit, human gates | 6 app/api.py, security.py, events.py | tests/test_api.py and test_restart | Implemented and verified for single-worker local use
+S1 | Dashboard discrepancy | 3,7 sandbox/service.py | test_workspace and test_resolution, compare 250 with 150 | Implemented and verified on fixture
+S2 | Agent productivity | 2,4 app/agent.py and product.py | test_stakeholders, enter baseline in conversation | Implemented but partially verified. Human fills brief
+S3 | Calling restriction | 3 app/engineering.py | test_policy, inspect revised decision | Implemented and verified for 19:00 fixture
+S4 | Stakeholder disagreement | 4 app/product.py | test_stakeholders, compare conflicting versions | Implemented and verified for one structured field
+S5 | Failed correction | 3 app/engineering.py | test_resolution report variant, inspect both attempts | Implemented and verified for two bounded strategies
+Q | Classification quality and failure cases | 7 evaluation/run.py, tests | test_report, EVALUATION_REPORT.md | Partially implemented. No live model scores
+R | Deployable source, commits, setup, architecture, trade-offs, limitations | 1–8 README, docs, .github/workflows | CI and local smoke test | Implemented but partially verified. Cloud deployment blocked by external dependency
+V | Short recording and technical defense | 8 DEMO_SCRIPT.md and INTERVIEW_GUIDE.md | Follow recording guide | Recording not implemented. Requires actual presenter

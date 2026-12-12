@@ -1,4 +1,4 @@
-# Target architecture
+# IntelliResolve architecture
 ## System
 ```mermaid
 flowchart LR
@@ -43,5 +43,17 @@ erDiagram
 ```mermaid
 flowchart LR
  Push --> Lint --> Tests --> Scan --> Report
- Report -.planned.-> Deploy --> Smoke
+ Report -.opt-in.-> Deploy --> Smoke
 ```
+
+## Runtime boundaries
+
+FastAPI owns storage and credentials. Streamlit submits authenticated actions and displays scoped records. A conversation and its workflow share an ID. Records use a kind and key with a parent lookup index. A workflow snapshot carries the current decision while messages, briefs, evidence and audit records retain history. A process-local lock serializes mutations. Multiple workers would require distributed coordination and shared sessions.
+
+The LangGraph decision node accepts validated model output or explicit offline rules. A second node saves a question, prepares discovery notes, defers unavailable inference or routes to an approved read tool. The application stops at review boundaries. Independent actions check roles, current state and the relevant reference. Tool inputs never select filesystem paths or executable commands.
+
+Retrieval selects current shared and owner-scoped records. Optional normalized MiniLM vectors are ranked by FAISS, with lexical overlap as a fallback. The model receives a bounded selection of sources as untrusted text. Confirmations and disputes update future context.
+
+After sandbox review the service tests a temporary strategy against the fixture API and independent examples. Failures preserve observations for escalation. A product revision retains prior versions and requires an independent decision before ticket creation. An administrator can explicitly publish eligible changes to a separate sandbox. A failed remote operation can require manual reconciliation.
+
+APScheduler checks stale work on startup and every 30 minutes. Request correlation joins API events to local logs. Store.audit records transitions independently of the rotating logs. Hosted mode requires durable external storage. See DEPLOYMENT.md and SECURITY.md.

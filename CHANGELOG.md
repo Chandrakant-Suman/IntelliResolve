@@ -1,5 +1,8 @@
 # Changes
 
+## M8
+Added disposable API-level patch retesting, evidence-bound draft PR publication, GitHub issue publication, initial product briefs, offline test isolation, recovery tests, setup and submission documentation.
+
 ## M1
 Added service health, validated settings, persistent records, audit, model adapters, status UI and continuous integration.
 M2 route and persist structured conversation decisions

@@ -1,5 +1,16 @@
 # Decisions
 
+## ADR 8 • Reviewed integrations
+
+The final integration extends the local-only decisions in ADRs 3 and 4. An admin may explicitly publish an approved ticket or tested strategy to a separately configured sandbox. An intent record prevents automatic retries after ambiguous responses. The trade-off is manual reconciliation. No automatic merge, production write or paid service is needed.
+
+## System trade-offs
+
+- A single graph and Streamlit keep Windows setup and role checks manageable compared with separate agents and a custom browser client. This limits throughput and custom interaction design.
+- Gemini and Groq use a common validated schema. Offline operation keeps the application usable without billing access, with weaker interpretation. Local vectors avoid managed search fees but can consume substantial memory.
+- The evaluation uses inspectable labels and assertions instead of a paid judge. Its curated inputs cannot establish generalization.
+- CI targets standard Linux runners in a public repository. A successful main SHA is required before an opt-in backend deploy. Manual frontend promotion avoids assuming that connected-branch deployment waits for CI. A reviewed revert preserves history.
+
 ## ADR 1 • Data ownership
 
 Use one FastAPI process and explicit storage selection. SQLite keeps local runs free and reproducible. Mongo supports shared hosting. Automatic failover could split approvals across databases. Fail closed instead and accept downtime. Keep credentials server-side. Add packages only when they own executable behavior.

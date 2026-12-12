@@ -1,2 +1,18 @@
-# Verification
-M1 • Python 3.12.16 on Windows. Eight pytest cases passed after rerunning outside the restricted temporary directory environment. FastAPI TestClient emits an HTTP client deprecation warning. Model rate limits and fallback use HTTP fixtures. Coverage unmeasured.
+# Verification • 13 December 2026
+
+Windows, Python 3.12.16, implementation be9c25f. The command python -m pytest -q --cov=app --cov=sandbox passed 22 tests in 16.52 seconds. Zero failed or skipped. Statement coverage was 736 of 829 (89%). Coverage excludes the frontend and evaluation script. Ruff check, Ruff format --check, git diff --cached --check and detect-secrets-hook on tracked paths passed locally.
+
+| Module | Main commit | Local tests passed | GitHub Actions |
+|---|---|---:|---|
+| Foundation | a429e8e | 8 | [Passed](https://github.com/Chandrakant-Suman/IntelliResolve/actions/runs/49020081070) |
+| Conversation | c14699c | 11 | [Passed](https://github.com/Chandrakant-Suman/IntelliResolve/actions/runs/49020307622) |
+| Engineering | d425522 | 14 | [Passed](https://github.com/Chandrakant-Suman/IntelliResolve/actions/runs/49020418590) |
+| Product | 3db659e | 15 | [Passed](https://github.com/Chandrakant-Suman/IntelliResolve/actions/runs/49020513692) |
+| Ownership | 326469f | 16 | [Passed](https://github.com/Chandrakant-Suman/IntelliResolve/actions/runs/49020625353) |
+| Access | 0104eb4 | 17 | [Passed](https://github.com/Chandrakant-Suman/IntelliResolve/actions/runs/49020861688) |
+| Evaluation | 4cda3ea | 19 | [Passed](https://github.com/Chandrakant-Suman/IntelliResolve/actions/runs/49021219564) |
+| Submission | be9c25f plus documentation | 22 | [Check final push](https://github.com/Chandrakant-Suman/IntelliResolve/actions/workflows/ci.yml) |
+
+The Streamlit test starts an actual loopback Uvicorn server, signs in and submits two turns. SQLite tests cover restart, audit persistence, follow-up deduplication and owner validation. Model failure, model selection and GitHub publication use fixtures. See REQUIREMENTS_TRACEABILITY.md for scenario mappings. No claim of live model, remote sandbox, cloud or paid-service testing.
+
+Earlier failures included a blocked Windows temporary directory, a test path resolved relative to tests/, and an empty login authorization header. Rerunning with normal temp access, correcting the path and omitting the header until authenticated resolved them.
