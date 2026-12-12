@@ -4,11 +4,15 @@ from pathlib import Path
 
 import httpx
 import streamlit as st
+from design import BRAND, sign_in, styles
 from dotenv import load_dotenv
 
 load_dotenv()
 url = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
-st.set_page_config(page_title="IntelliResolve", layout="wide")
+st.set_page_config(
+    page_title="IntelliResolve", layout="wide", page_icon=":material/layers:"
+)
+styles()
 state = st.session_state
 
 
@@ -48,23 +52,15 @@ def act(action, case="", **kwargs):
 
 
 if "token" not in state:
-    st.title("IntelliResolve")
-    st.write("Track a problem from the first question to a verified outcome.")
-    with st.form("access", clear_on_submit=True):
-        name = st.text_input("Username")
-        password = st.text_input("Password", type="password")
-        if st.form_submit_button("Sign in", type="primary"):
-            state.token = api("/login", {"name": name, "password": password})["token"]
-            st.rerun()
+    sign_in(api)
     st.stop()
 
 data = api("/workspace")
 role = data["role"]
 cases = {s["id"]: s for s in data["cases"]}
 with st.sidebar:
-    st.title("IntelliResolve")
-    st.caption(data["name"] + " · " + role + " · sandbox " + data["sandbox"])
-    if st.button("New request", type="primary"):
+    st.html(BRAND)
+    if st.button("New request", type="primary", icon=":material/add:", width="stretch"):
         state.current = ""
         state.picker = ""
         st.rerun()
@@ -81,15 +77,19 @@ with st.sidebar:
         ),
         key="picker",
     )
-    if st.button("Sign out"):
+    if st.button("Refresh", icon=":material/refresh:", width="stretch"):
+        st.rerun()
+    st.divider()
+    st.text(data["name"])
+    st.caption(role.title() + " · Sandbox " + data["sandbox"])
+    if st.button("Sign out", icon=":material/logout:", width="stretch"):
         api("/logout", {})
         state.clear()
         st.rerun()
-    if st.button("Refresh"):
-        st.rerun()
-st.caption("WORKSPACE OVERVIEW")
+st.title("Workspace overview")
+metrics = st.container(key="metrics")
 for col, (title, status) in zip(
-    st.columns(5),
+    metrics.columns(5),
     [
         ("Requests", None),
         ("Pending review", ["pending", "awaiting approval"]),
@@ -129,7 +129,31 @@ with tracker:
 with quality:
     path = Path(__file__).resolve().parents[1] / "evaluation" / "results.json"
     if path.exists():
-        st.json(json.loads(path.read_text()))
+        report = json.loads(path.read_text())
+        st.subheader("Classification quality")
+        st.caption("Offline evaluation · Synthetic requests")
+        for col, (label, value) in zip(
+            st.columns(3),
+            [
+                ("Examples", report["n"]),
+                ("Accuracy", f"{report['accuracy']:.0%}"),
+                ("Macro F1", f"{report['macro_f1']:.3f}"),
+            ],
+            strict=True,
+        ):
+            col.metric(label, value)
+        st.dataframe(
+            [
+                {
+                    "Category": key.title(),
+                    **{k.title(): round(v, 3) for k, v in row.items()},
+                }
+                for key, row in report["metrics"].items()
+            ],
+            hide_index=True,
+        )
+        with st.expander("Full evaluation report"):
+            st.json(report)
     else:
         st.info("No evaluation report on this host.")
 with knowledge:
@@ -145,7 +169,9 @@ with knowledge:
             act("publish", field=source, text=content)
 if not case:
     with chat:
-        st.header("What’s happening?")
+        st.html(
+            '<div class="ir-empty"><h2>What can we help resolve?</h2><p>Describe an issue or a feature you need. Include what you expected and what happened.</p></div>'
+        )
         if text := st.chat_input("Describe the problem or outcome you need"):
             act("message", text=text)
     st.stop()
@@ -179,12 +205,15 @@ with chat:
         and (reply := st.chat_input("Add context"))
     ):
         act("message", case, text=reply)
-    st.json({k: s.get(k) for k in ("sources", "duplicates")}, expanded=False)
+    if s.get("sources") or s.get("duplicates"):
+        with st.expander("Related sources and possible duplicates"):
+            st.json({k: s.get(k) for k in ("sources", "duplicates")})
 with eng:
     for index, e in enumerate(details["evidence"]):
         st.write(e["scope"])
         st.text(e["finding"])
-        st.json(e)
+        with st.expander("View investigation evidence"):
+            st.json(e)
         for attempt, diff in enumerate(e.get("diffs", [])):
             st.download_button(
                 f"Export strategy diff {attempt + 1}",
