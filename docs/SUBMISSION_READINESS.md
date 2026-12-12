@@ -1,6 +1,6 @@
 # Submission readiness • 13 December 2026
 
-**Local demonstration ready. External verification incomplete.**
+**Local demonstration and live integrations verified. Public hosting and recording remain outstanding.**
 
 The [source repository](https://github.com/Chandrakant-Suman/IntelliResolve) contains a Windows setup guide, application, disposable fixture, tests, model adapters, CI and opt-in deployment workflows. See [tests and module checkpoints](TEST_REPORT.md), [requirements](REQUIREMENTS_TRACEABILITY.md), [architecture](ARCHITECTURE.md), [decisions](DECISION_LOG.md), [evaluation](EVALUATION_REPORT.md) and [limitations](KNOWN_LIMITATIONS.md).
 
@@ -12,9 +12,9 @@ The [source repository](https://github.com/Chandrakant-Suman/IntelliResolve) con
 
 ## Manual and external actions
 1. Provision synthetic accounts using the README. Rehearse the [script](DEMO_SCRIPT.md) and record the real walkthrough. No recording is supplied.
-2. For live AI, authorize only billing-disabled providers and rerun representative cases. Inspect classification quality and any unsupported claims before presenting the result as AI performance.
-3. The [dedicated sandbox](https://github.com/Chandrakant-Suman/IntelliResolve-Sandbox) has independent CI. Live publication requires a sandbox-only credential and independent approval. Reconcile any interrupted action manually. No issue or PR was created by the application during tests.
+2. Review the [live checks](LIVE_VERIFICATION.md). The five-example smoke test does not establish general accuracy. Recheck free access before repeating it.
+3. Review [sandbox PR #1](https://github.com/Chandrakant-Suman/IntelliResolve-Sandbox/pull/1) and [test issue #2](https://github.com/Chandrakant-Suman/IntelliResolve-Sandbox/issues/2). The draft remains unmerged.
 4. For a public deployment, address [access limitations](SECURITY.md) and supply approved free hosting, persistent storage and deployment settings. Verify the deployed revision, storage, frontend and rollback using [the runbook](DEPLOYMENT.md).
-5. Review unresolved engineering items before release. Remote status sync, fully automatic PRD discovery, generic code repair, static and dependency checks and production operational hardening remain incomplete. No release tag or public deployment is claimed.
+5. Review unresolved engineering items before release. Fully automatic PRD discovery, generic code repair, static and dependency checks and operational hardening remain incomplete. No release tag or public deployment is claimed.
 
 Use [the interview guide](INTERVIEW_GUIDE.md) to rehearse trade-offs and live changes.

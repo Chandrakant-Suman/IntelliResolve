@@ -1,5 +1,8 @@
 # Changes
 
+## Live integrations
+Added Atlas migration verification, Groq catalog support, model usage tracking, cached MiniLM document vectors, a bounded live evaluation and read-only GitHub status synchronization.
+
 ## Repository separation
 Pinned the independent sandbox baseline for investigation and draft publication. Added repository identity, fixture parity and staged template checks.
 

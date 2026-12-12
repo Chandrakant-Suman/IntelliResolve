@@ -1,5 +1,9 @@
 # Decisions
 
+## ADR 9 • Live integrations
+
+Use an explicit non-overwriting Atlas migration instead of automatic fallback to preserve identity, approvals and request budgets. Verify provider generation separately from catalog access. Only the dedicated sandbox receives approved publications. Read-only status synchronization extends ADR 5 without allowing remote closure to substitute for human validation. Isolate synthetic evaluation cases but share the live daily counter to prevent budget bypass.
+
 ## ADR 8 • Reviewed integrations
 
 The final integration extends the local-only decisions in ADRs 3 and 4. An admin may explicitly publish an approved ticket or tested strategy to a separately configured sandbox. An intent record prevents automatic retries after ambiguous responses. The trade-off is manual reconciliation. No automatic merge, production write or paid service is needed.

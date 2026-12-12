@@ -50,7 +50,7 @@
 41. **How does CI gate deployment?** A successful main push triggers an opt-in workflow that checks current SHA and readiness revision.
 42. **Where do secrets live?** Local ignored environment files or hosting secrets. CI tests require no model credentials.
 43. **How would you roll back?** Revert through review, run CI again, verify revision and check preserved cases.
-44. **What still needs validation?** Live inference, Atlas, semantic search, real sandbox publication, hosting and rollback.
+44. **What still needs validation?** Broader inference quality, production load handling, cloud deployment and rollback.
 
 ## Live modification
 Add a new clarification condition in app/agent.py inside local. First write a failing regression in tests/test_agent.py for a novel request with a missing unit. Verify the next turn supplies that unit and stops repeating the question. Run python -m pytest tests/test_agent.py -q, then the full suite and evaluation. Explain any changed confusion-matrix cells and show a fresh conversation.

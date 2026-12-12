@@ -57,7 +57,8 @@ Defaults use SQLite and offline rules. Copy .env.example to .env only for overri
 
 Keep .env.example blank for credentials. Put private settings in an ignored .env. Run `python scripts/check_template.py` after staging changes to verify the indexed template before committing.
 - **Verification** • Run `.\.venv\Scripts\python.exe -m evaluation.run` for JSON and CSV. [Evaluation](docs/EVALUATION_REPORT.md) records 14/25 correct offline labels. See [tests](docs/TEST_REPORT.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISION_LOG.md), [coverage by requirement](docs/REQUIREMENTS_TRACEABILITY.md) and [limits](docs/KNOWN_LIMITATIONS.md).
-- **Delivery** • [CI](docs/CICD.md) checks pushes and pull requests. [Deployment and rollback](docs/DEPLOYMENT.md) describe the opt-in backend gate. No hosted application is verified. Next priorities are independent model evaluation, transactional recovery and remote status synchronization.
+- **Live integrations** • [Verification and migration instructions](docs/LIVE_VERIFICATION.md) cover Atlas, Gemini, Groq, MiniLM, FAISS, sandbox publication and read-only status tracking.
+- **Delivery** • [CI](docs/CICD.md) checks pushes and pull requests. [Deployment and rollback](docs/DEPLOYMENT.md) describe the opt-in backend gate. No hosted application is verified.
 
 ## Author
 

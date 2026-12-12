@@ -1,4 +1,6 @@
 # Offline benchmark • 13 December 2026
+
+See [live verification](LIVE_VERIFICATION.md) for a separate five-case provider check. It uses different inputs and does not supersede this benchmark.
 The first local run classified 14 of 25 short synthetic requests correctly (56%). Mean per-class F1 was 0.596. Labels describe intended routing, including duplicate claims that still require verification. These numbers measure the local rule function only. No live provider credentials were supplied.
 
 | Expected / predicted | Bug | Configuration | Feature | Enhancement | Duplicate |
