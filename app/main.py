@@ -5,9 +5,11 @@ from uuid import uuid4
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.api import router
 from app.config import Settings
 from app.events import configure, correlation, event
 from app.knowledge import publish
@@ -53,6 +55,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = FastAPI(title="IntelliResolve", lifespan=lifespan)
     api.state.cfg = cfg
+    api.state.sessions = {}
+    api.include_router(router)
+
+    @api.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        return JSONResponse(
+            {"detail": "Invalid input. Check lengths and required fields."}, 422
+        )
 
     @api.middleware("http")
     async def trace(request: Request, call_next):

@@ -6,3 +6,4 @@ streamlit>=1.43,<2
 pymongo>=4.10,<5
 langgraph>=1,<2
 apscheduler>=3.11,<4
+argon2-cffi>=23

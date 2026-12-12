@@ -1,0 +1,189 @@
+from secrets import token_urlsafe
+from threading import RLock
+from time import monotonic
+
+from argon2.exceptions import VerifyMismatchError
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app.agent import turn
+from app.engineering import inspect_case, validate_patch
+from app.knowledge import publish
+from app.ownership import follow, reminders
+from app.product import FIELDS, approve, draft, markdown
+from app.security import Login, hasher
+
+router = APIRouter()
+lock = RLock()
+permissions = {
+    "edit": {"pm", "approver", "requester"},
+    "resolve": {"pm", "approver"},
+    "approve": {"approver"},
+    "reject": {"approver"},
+    "test": {"approver"},
+    "deliver": {"engineer"},
+    "block": {"engineer", "pm"},
+    "resume": {"engineer", "pm"},
+    "confirm": {"requester"},
+    "reopen": {"requester"},
+    "publish": set(),
+    "sync": {"pm", "engineer"},
+}
+
+
+class Action(BaseModel, extra="forbid"):
+    action: str = Field(max_length=24)
+    case: str = Field(default="", max_length=32)
+    text: str = Field(default="", max_length=2000)
+    field: str = Field(default="", max_length=100)
+    ref: str = Field(default="", max_length=100)
+
+
+@router.post("/login")
+def login(request: Request, data: Login):
+    state = request.app.state
+    users = state.store.find("users", key=data.name)
+    try:
+        if not users or not hasher.verify(
+            users[0]["hash"], data.password.get_secret_value()
+        ):
+            raise HTTPException(401, "Invalid login")
+    except VerifyMismatchError as exc:
+        raise HTTPException(401, "Invalid login") from exc
+    token = token_urlsafe(32)
+    state.sessions[token] = (data.name, monotonic() + 3600)
+    state.store.audit(data.name, "login", "session", "ok")
+    return {"token": token}
+
+
+def identity(request: Request, authorization: str = Header("")):
+    state = request.app.state
+    token = authorization.removeprefix("Bearer ")
+    name, expiry = state.sessions.get(token, ("", 0))
+    if expiry <= monotonic():
+        state.sessions.pop(token, None)
+        raise HTTPException(401, "Sign in again")
+    user = state.store.find("users", key=name)[0]
+    return name, user["role"], token
+
+
+auth = Depends(identity)
+
+
+@router.post("/logout")
+def logout(request: Request, user=auth):
+    request.app.state.sessions.pop(user[2], None)
+    return {"status": "signed out"}
+
+
+def visible(db, case, name, role):
+    rows = db.find("workflows", key=case)
+    if not rows or role == "requester" and rows[0]["owner"] != name:
+        raise HTTPException(403, "No access")
+    return rows[0]
+
+
+@router.get("/workspace")
+def workspace(request: Request, user=auth):
+    db = request.app.state.store
+    name, role, _ = user
+    cases = db.find("workflows", parent=name if role == "requester" else None)
+    return {
+        "name": name,
+        "role": role,
+        "cases": cases,
+        "fields": FIELDS,
+        "knowledge": db.find("knowledge", parent="shared"),
+        "sandbox": request.app.state.cfg.sandbox_mode,
+    }
+
+
+@router.get("/cases/{case}")
+def detail(request: Request, case: str, user=auth):
+    db = request.app.state.store
+    visible(db, case, *user[:2])
+    data = {
+        kind: db.find(kind, parent=case)
+        for kind in (
+            "messages",
+            "evidence",
+            "prds",
+            "tickets",
+            "tasks",
+            "feedback",
+            "approvals",
+        )
+    }
+    data["documents"] = [markdown(d) for d in data["prds"]]
+    if user[1] == "admin":
+        data["audit"] = db.find("audit", parent=case)
+    return data
+
+
+@router.post("/action")
+def execute(request: Request, command: Action, user=auth):
+    db = request.app.state.store
+    cfg = request.app.state.cfg
+    name, role, _ = user
+    a = command.action
+    with lock:
+        try:
+            if a == "message":
+                if command.case:
+                    s = visible(db, command.case, name, role)
+                    if s["owner"] != name or s["status"] not in {
+                        "gathering",
+                        "review",
+                        "deferred",
+                        "escalated",
+                        "discovery",
+                        "reopened",
+                        "classified",
+                    }:
+                        raise PermissionError()
+                return turn(db, cfg, name, command.text, command.case, inspect_case)
+            if a not in permissions:
+                raise ValueError()
+            if (
+                a == "publish"
+                and role == "admin"
+                and command.field.strip()
+                and command.text.strip()
+            ):
+                publish(db, command.field, command.text)
+                db.audit(name, "publish", "knowledge", "ok")
+                return {"status": "saved"}
+            if a == "sync" and role in {"admin", "pm", "engineer"}:
+                reminders(db)
+                return {"status": "synced"}
+            s = visible(db, command.case, name, role)
+            if (
+                role != "admin"
+                and role not in permissions[a]
+                and not (a in {"confirm", "reopen"} and s["owner"] == name)
+            ):
+                raise PermissionError()
+            if a == "test":
+                if cfg.sandbox_mode != "fixture" or name == s["owner"]:
+                    raise PermissionError()
+                return validate_patch(db, s, name, command.ref)
+            if a in {"edit", "resolve"}:
+                if s.get("version", "") != command.ref:
+                    raise ValueError()
+                return draft(
+                    db, s, name, command.field, command.text, resolve=a == "resolve"
+                )
+            if a in {"approve", "reject"}:
+                return approve(db, s, name, command.ref, command.text, a == "approve")
+            if a in {"deliver", "block", "resume", "confirm", "reopen"}:
+                return follow(db, s, name, a, command.text)
+            raise PermissionError()
+        except PermissionError as exc:
+            db.audit(name, a, command.case, "denied")
+            raise HTTPException(
+                403, "Role or ownership does not permit this action"
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(
+                409, "Check input, current state and revision. Refresh before retrying."
+            ) from exc

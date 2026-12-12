@@ -1,4 +1,6 @@
+import json
 import os
+from pathlib import Path
 
 import httpx
 import streamlit as st
@@ -6,12 +8,239 @@ from dotenv import load_dotenv
 
 load_dotenv()
 url = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
-st.set_page_config(page_title="IntelliResolve")
-st.title("IntelliResolve")
-st.caption("Product and engineering workspace")
-try:
-    response = httpx.get(url + "/ready", timeout=4).raise_for_status()
-    st.success("API and storage ready")
-except httpx.HTTPError:
-    st.error("Cannot reach the API or storage. Check the backend and retry.")
-st.button("Refresh status")
+st.set_page_config(page_title="IntelliResolve", layout="wide")
+state = st.session_state
+
+
+def api(path, body=None):
+    try:
+        r = httpx.request(
+            "GET" if body is None else "POST",
+            url + path,
+            json=body,
+            headers={"Authorization": "Bearer " + state.get("token", "")},
+            timeout=100,
+        )
+        if r.status_code == 401:
+            state.clear()
+        if r.is_error:
+            st.error(
+                r.json().get(
+                    "detail", "Service unavailable. Check storage and refresh."
+                )
+            )
+            st.stop()
+        return r.json()
+    except (ValueError, httpx.HTTPError):
+        st.error(
+            "Cannot reach IntelliResolve. Check the API and refresh before retrying."
+        )
+        st.stop()
+
+
+def act(action, case="", **kwargs):
+    response = api("/action", {"action": action, "case": case, **kwargs})
+    if "id" in response:
+        state.next_case = response["id"]
+    st.rerun()
+
+
+if "token" not in state:
+    st.title("IntelliResolve")
+    st.write("Track a problem from the first question to a verified outcome.")
+    with st.form("access", clear_on_submit=True):
+        name = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        if st.form_submit_button("Sign in", type="primary"):
+            state.token = api("/login", {"name": name, "password": password})["token"]
+            st.rerun()
+    st.stop()
+
+data = api("/workspace")
+role = data["role"]
+cases = {s["id"]: s for s in data["cases"]}
+with st.sidebar:
+    st.title("IntelliResolve")
+    st.caption(data["name"] + " · " + role + " · sandbox " + data["sandbox"])
+    if st.button("New request", type="primary"):
+        state.current = ""
+        state.picker = ""
+        st.rerun()
+    if "next_case" in state:
+        state.picker = state.current = state.pop("next_case")
+    options = [""] + list(cases)
+    current = state.get("current", "")
+    case = st.selectbox(
+        "Request",
+        options,
+        index=options.index(current) if current in options else 0,
+        format_func=lambda i: (
+            cases[i]["original"][:55] if i else "Start a conversation"
+        ),
+        key="picker",
+    )
+    if st.button("Sign out"):
+        api("/logout", {})
+        state.clear()
+        st.rerun()
+    if st.button("Refresh"):
+        st.rerun()
+st.caption("WORKSPACE OVERVIEW")
+for col, (title, status) in zip(
+    st.columns(5),
+    [
+        ("Requests", None),
+        ("Pending review", ["pending", "awaiting approval"]),
+        ("Blocked", ["blocked", "conflict"]),
+        ("Escalated", ["escalated"]),
+        ("Closed", ["closed"]),
+    ],
+    strict=True,
+):
+    col.metric(
+        title, sum(1 for s in cases.values() if not status or s["status"] in status)
+    )
+chat, eng, product, tracker, knowledge, audit, quality = st.tabs(
+    [
+        "Conversation",
+        "Investigation",
+        "Requirements",
+        "Tracker",
+        "Knowledge",
+        "History",
+        "Quality",
+    ]
+)
+with tracker:
+    status = st.selectbox(
+        "Filter by status", ["All"] + sorted({s["status"] for s in cases.values()})
+    )
+    st.dataframe(
+        [
+            {k: s[k] for k in ("original", "owner", "status", "updated")}
+            for s in cases.values()
+            if status in ("All", s["status"])
+        ]
+    )
+    if role in ("pm", "engineer", "admin") and st.button("Check reminders"):
+        act("sync")
+with quality:
+    path = Path(__file__).resolve().parents[1] / "evaluation" / "results.json"
+    if path.exists():
+        st.json(json.loads(path.read_text()))
+    else:
+        st.info("No evaluation report on this host.")
+with knowledge:
+    query = st.text_input("Find documentation")
+    for item in data["knowledge"]:
+        if query.lower() in item["text"].lower():
+            st.write(item["source"], item["version"])
+            st.text(item["text"])
+    if role == "admin":
+        source = st.text_input("Source name")
+        content = st.text_area("New version")
+        if st.button("Publish to all users"):
+            act("publish", field=source, text=content)
+if not case:
+    with chat:
+        st.header("What’s happening?")
+        if text := st.chat_input("Describe the problem or outcome you need"):
+            act("message", text=text)
+    st.stop()
+s = cases[case]
+details = api("/cases/" + case)
+ref = s.get("version", "")
+with chat:
+    st.subheader(s["status"].title())
+    st.caption(s.get("mode", "") + " · " + case[:8])
+    for m in details["messages"]:
+        with st.chat_message("user" if m["actor"] == s["owner"] else "assistant"):
+            st.text(m["text"])
+    if s.get("error"):
+        st.error(s["error"])
+    if "decision" in s:
+        d = s["decision"]
+        st.write(d["category"], " · estimate", d["confidence"])
+        st.text(d["reason"])
+    if (
+        s["owner"] == data["name"]
+        and s["status"]
+        in {
+            "gathering",
+            "review",
+            "deferred",
+            "escalated",
+            "discovery",
+            "reopened",
+            "classified",
+        }
+        and (reply := st.chat_input("Add context"))
+    ):
+        act("message", case, text=reply)
+    st.json({k: s.get(k) for k in ("sources", "duplicates")}, expanded=False)
+with eng:
+    for e in details["evidence"]:
+        st.write(e["scope"])
+        st.text(e["finding"])
+        st.json(e)
+    if (
+        s["status"] == "awaiting approval"
+        and role in ("admin", "approver")
+        and st.button("Approve and test in sandbox")
+    ):
+        act("test", case, ref=s["evidence"][-1])
+    if "validation" in s:
+        st.text(s["handoff"])
+        st.json(s["validation"])
+with product:
+    if details["documents"]:
+        document = st.selectbox(
+            "Version",
+            details["documents"][::-1],
+            format_func=lambda doc: doc.splitlines()[0],
+        )
+        st.text(document)
+        st.download_button("Export Markdown", document, file_name="brief.md")
+        st.json(details["tickets"])
+    if s["status"] in ("discovery", "pending", "draft", "conflict", "in progress"):
+        st.write("Needs confirmation", s.get("missing", []))
+        field = st.selectbox("Requirement field", data["fields"])
+        value = st.text_area("Stakeholder statement or decision")
+        if role != "engineer" and st.button("Record statement"):
+            act("edit", case, ref=ref, field=field, text=value)
+        if (
+            s["status"] == "conflict"
+            and role in ("admin", "pm", "approver")
+            and st.button("Resolve selected conflict")
+        ):
+            act("resolve", case, ref=ref, field=field, text=value)
+        if (
+            s["status"] == "pending"
+            and role in ("admin", "approver")
+            and document == details["documents"][-1]
+        ):
+            if st.button("Approve current version and create local ticket"):
+                act("approve", case, ref=ref, text=value)
+            if st.button("Request changes"):
+                act("reject", case, ref=ref, text=value)
+with tracker:
+    st.json(details["tasks"])
+    note = st.text_area("Evidence or blocker")
+    for action in {
+        "review": ["deliver"],
+        "in progress": ["deliver", "block"],
+        "blocked": ["resume"],
+        "validation": ["confirm", "reopen"],
+        "closed": ["reopen"],
+        "escalated": ["deliver"],
+        "reopened": ["deliver"],
+    }.get(s["status"], []):
+        if st.button(action.title()):
+            act(action, case, text=note)
+    st.json(details["feedback"])
+with audit:
+    st.json(s["history"])
+    st.json(s["transitions"])
+    st.json(details["approvals"])
+    if "audit" in details:
+        st.json(details["audit"])

@@ -7,3 +7,4 @@ M1 report • Local service implemented. See CHANGELOG, TEST_REPORT and KNOWN_LI
 13 Dec 2026. M2 c14699c pushed. CI 49020307622 passed. Local suite 11 passed. M3 reproduce sandbox defects and validate bounded strategy changes. Run pytest, Ruff and detect-secrets before push. Results tracked by CI.
 13 Dec 2026. M3 d425522 pushed. CI 49020418590 passed. Local suite 14 passed. M4 version PRDs and block conflicting approvals. Run pytest, Ruff and detect-secrets before push. Results tracked by CI.
 13 Dec 2026. M4 3db659e pushed. CI 49020513692 passed. Local suite 15 passed. M5 retrieve scoped knowledge and track validation and reminders. Run pytest, Ruff and detect-secrets before push. Results tracked by CI.
+13 Dec 2026. M5 326469f pushed. CI 49020625353 passed. Local suite 16 passed. M6 enforce role and version gates across API and Streamlit. Run pytest, Ruff and detect-secrets before push. Results tracked by CI.

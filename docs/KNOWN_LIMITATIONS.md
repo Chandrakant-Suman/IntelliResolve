@@ -4,3 +4,4 @@ M2 Use bounded LangGraph turns with explicit offline heuristics to avoid mandato
 M3 Use disposable synthetic SQLite fixtures and allowlisted strategy diffs. No generated code execution or remote PR publication. Dialer probe checks hour 19 only.
 M4 Require structured field edits and independent review. Conservative field conflicts need human resolution. Tickets stay local.
 M5 Local model and FAISS optional for memory limits. Lexical fallback tested. Similarity flags candidates only. Single scheduler process with daily in-app reminders. No remote sync.
+M6 Argon2 and expiring in-memory sessions avoid stored bearer credentials. Single-process staff workspace only. See SECURITY.md for limitations.
