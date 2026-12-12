@@ -1,0 +1,38 @@
+name: Backend deployment
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: production-api
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: vars.ENABLE_FREE_DEPLOY == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Verify main, deploy exact revision and check readiness
+        env:
+          REV: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          API: ${{ vars.PUBLIC_API }}
+        run: |
+          set -euo pipefail
+          test "$REV" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          [[ "$HOOK" == https://api.render.com/deploy/* && "$API" == https://* ]]
+          curl -fs --max-time 30 -X POST "${HOOK}&ref=$REV" >/dev/null
+          for i in {1..40}; do
+            if curl -fs --max-time 8 "$API/ready" | jq -e --arg rev "$REV" '.status=="ready" and .revision==$rev' >/dev/null && curl -fs --max-time 8 "$API/health" >/dev/null; then
+              echo "Verified $REV" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Revision $REV failed smoke checks" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

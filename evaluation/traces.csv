@@ -1,0 +1,26 @@
+text,expected,actual,question,microseconds
+Orders disappear on refresh,bug,bug,"For “Orders disappear on refresh”, what did you expect and what did you observe in one specific example?",989.6
+Search fails intermittently,bug,bug,"For “Search fails intermittently”, what did you expect and what did you observe in one specific example?",50.1
+Blank chart after login,bug,bug,"For “Blank chart after login”, what did you expect and what did you observe in one specific example?",20.8
+Payment mismatch,bug,bug,"For “Payment mismatch”, what did you expect and what did you observe in one specific example?",13.1
+We need to fix the crash,bug,feature,"Who experiences the problem behind “We need to fix the crash”, and during which task?",16.6
+Permission denied for supervisors,configuration,configuration,"For “Permission denied for supervisors”, what did you expect and what did you observe in one specific example?",14.1
+Notifications disabled,configuration,configuration,"For “Notifications disabled”, what did you expect and what did you observe in one specific example?",13.1
+Timezone setting incorrect,configuration,bug,"For “Timezone setting incorrect”, what did you expect and what did you observe in one specific example?",13.6
+Team cannot access billing,configuration,bug,"For “Team cannot access billing”, what did you expect and what did you observe in one specific example?",14.3
+Quota exhausted,configuration,bug,"For “Quota exhausted”, what did you expect and what did you observe in one specific example?",11.3
+Add spreadsheet export,feature,feature,"Who experiences the problem behind “Add spreadsheet export”, and during which task?",12.3
+We need batch invitations,feature,feature,"Who experiences the problem behind “We need batch invitations”, and during which task?",13.7
+Introduce bulk uploads,feature,feature,"Who experiences the problem behind “Introduce bulk uploads”, and during which task?",12.3
+Can you build a weekly digest?,feature,bug,"For “Can you build a weekly digest?”, what did you expect and what did you observe in one specific example?",12.5
+Support QR receipts,feature,bug,"For “Support QR receipts”, what did you expect and what did you observe in one specific example?",11.6
+Improve sorting,enhancement,enhancement,"Who experiences the problem behind “Improve sorting”, and during which task?",12.8
+Make filters faster,enhancement,enhancement,"Who experiences the problem behind “Make filters faster”, and during which task?",11.5
+Enhance our reports,enhancement,enhancement,"Who experiences the problem behind “Enhance our reports”, and during which task?",12.8
+Reduce search latency,enhancement,bug,"For “Reduce search latency”, what did you expect and what did you observe in one specific example?",10.6
+Simplify checkout,enhancement,bug,"For “Simplify checkout”, what did you expect and what did you observe in one specific example?",11.1
+Duplicate of payroll outage,duplicate,duplicate,"For “Duplicate of payroll outage”, what did you expect and what did you observe in one specific example?",11.5
+Repeated invoice request,duplicate,duplicate,"For “Repeated invoice request”, what did you expect and what did you observe in one specific example?",10.9
+Same issue as yesterday,duplicate,bug,"For “Same issue as yesterday”, what did you expect and what did you observe in one specific example?",10.9
+Duplicate error report,duplicate,bug,"For “Duplicate error report”, what did you expect and what did you observe in one specific example?",11.9
+Already tracked in case 12,duplicate,bug,,13.6

@@ -7,3 +7,4 @@ M3 reproduce sandbox defects and validate bounded strategy changes
 M4 version PRDs and block conflicting approvals
 M5 retrieve scoped knowledge and track validation and reminders
 M6 enforce role and version gates across API and Streamlit
+M7 measure offline routing and verify the UI against a live local API

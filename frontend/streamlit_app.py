@@ -18,7 +18,9 @@ def api(path, body=None):
             "GET" if body is None else "POST",
             url + path,
             json=body,
-            headers={"Authorization": "Bearer " + state.get("token", "")},
+            headers={"Authorization": "Bearer " + state.token}
+            if "token" in state
+            else {},
             timeout=100,
         )
         if r.status_code == 401:

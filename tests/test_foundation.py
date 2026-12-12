@@ -23,6 +23,7 @@ def test_api(cfg, monkeypatch, capsys):
             r = c.get(route)
             assert r.json() == {
                 "status": status,
+                "revision": "local",
                 "request_id": r.headers["x-request-id"],
             }
         monkeypatch.setattr(c.app.state.store, "ready", lambda: False)

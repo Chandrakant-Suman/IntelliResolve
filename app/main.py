@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 from time import monotonic
 from uuid import uuid4
@@ -20,6 +21,7 @@ from app.store import Store
 class Status(BaseModel):
     status: str
     request_id: str
+    revision: str = os.getenv("RENDER_GIT_COMMIT", "local")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

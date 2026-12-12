@@ -1,0 +1,73 @@
+{
+  "mode": "offline rules",
+  "n": 25,
+  "accuracy": 0.56,
+  "macro_f1": 0.5961152882205514,
+  "metrics": {
+    "bug": {
+      "precision": 0.2857142857142857,
+      "recall": 0.8,
+      "f1": 0.42105263157894735
+    },
+    "configuration": {
+      "precision": 1.0,
+      "recall": 0.4,
+      "f1": 0.5714285714285714
+    },
+    "feature": {
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1": 0.6666666666666666
+    },
+    "enhancement": {
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.75
+    },
+    "duplicate": {
+      "precision": 1.0,
+      "recall": 0.4,
+      "f1": 0.5714285714285714
+    }
+  },
+  "matrix": {
+    "bug": {
+      "bug": 4,
+      "configuration": 0,
+      "feature": 1,
+      "enhancement": 0,
+      "duplicate": 0
+    },
+    "configuration": {
+      "bug": 3,
+      "configuration": 2,
+      "feature": 0,
+      "enhancement": 0,
+      "duplicate": 0
+    },
+    "feature": {
+      "bug": 2,
+      "configuration": 0,
+      "feature": 3,
+      "enhancement": 0,
+      "duplicate": 0
+    },
+    "enhancement": {
+      "bug": 2,
+      "configuration": 0,
+      "feature": 0,
+      "enhancement": 3,
+      "duplicate": 0
+    },
+    "duplicate": {
+      "bug": 3,
+      "configuration": 0,
+      "feature": 0,
+      "enhancement": 0,
+      "duplicate": 2
+    }
+  },
+  "median_us": 12.8,
+  "mean_us": 53.464,
+  "p95_us": 50.1
+}
