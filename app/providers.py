@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 
@@ -18,12 +19,19 @@ class Providers:
         self.cfg = cfg
         self.store = store
         self.transport = transport
+        self.attempts = []
+        self.provider = None
+        self.tokens = None
 
     def generate[T: BaseModel](self, prompt: str, schema: type[T]) -> T:
         cfg = self.cfg
         if not cfg.free_tier_confirmed:
             raise Unavailable("Live models disabled. Confirm free access first.")
-        prompt += "\nReturn only JSON matching " + str(schema.model_json_schema())
+        self.attempts.clear()
+        self.provider = self.tokens = None
+        prompt += "\nReturn only JSON matching " + json.dumps(
+            schema.model_json_schema()
+        )
         for name, base in [
             ("gemini", "https://generativelanguage.googleapis.com/v1beta/"),
             ("groq", "https://api.groq.com/openai/v1/"),
@@ -61,16 +69,33 @@ class Providers:
                 for attempt in range(cfg.max_retries + 1):
                     if not self.store.reserve(cfg.daily_requests):
                         raise Unavailable("Daily budget reached. Resume tomorrow.")
+                    self.attempts.append(name)
+                    stage = "model_lookup"
                     try:
-                        info = client.get(path).raise_for_status().json()
+                        catalog = not google and "/" in model
+                        info = (
+                            client.get("models" if catalog else path)
+                            .raise_for_status()
+                            .json()
+                        )
+                        if catalog:
+                            info = next(
+                                (
+                                    row
+                                    for row in info["data"]
+                                    if row["id"] == model and row.get("active", True)
+                                ),
+                                {},
+                            )
                         if (
                             google
                             and "generateContent"
                             not in info["supportedGenerationMethods"]
                         ):
                             break
-                        if not google and info["id"] != model:
+                        if not google and info.get("id") != model:
                             break
+                        stage = "generation"
                         result = (
                             client.post(
                                 path + ":generateContent"
@@ -97,7 +122,11 @@ class Providers:
                             if google
                             else result["choices"][0]["message"]["content"]
                         )
-                        return schema.model_validate_json(raw)
+                        stage = "validation"
+                        output = schema.model_validate_json(raw)
+                        self.provider = name
+                        self.tokens = tokens
+                        return output
                     except (
                         httpx.HTTPError,
                         ValueError,
@@ -112,7 +141,7 @@ class Providers:
                             else 0
                         )
                         event(
-                            "provider_error",
+                            f"provider_error_{stage}",
                             logging.WARNING,
                             provider=name,
                             status=status,

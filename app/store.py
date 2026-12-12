@@ -27,6 +27,7 @@ Kind = Literal[
     "tasks",
     "feedback",
     "budget",
+    "remote",
 ]
 
 

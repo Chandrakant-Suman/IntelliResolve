@@ -15,6 +15,11 @@ def encoder():
     )
 
 
+@lru_cache(maxsize=256)
+def document_vector(text):
+    return encoder().encode(text, normalize_embeddings=True)
+
+
 def publish(db, source, text, scope="shared"):
     docs = db.find("knowledge", parent=scope)
     v = sum(d["source"] == source for d in docs) + 1
@@ -46,13 +51,16 @@ def retrieve(db, user, query):
         return []
     try:
         import faiss
+        import numpy as np
 
-        vectors = encoder().encode(
-            [query] + [d["text"] for d in docs], normalize_embeddings=True
+        vectors = np.stack(
+            [encoder().encode(query, normalize_embeddings=True)]
+            + [document_vector(d["text"]) for d in docs]
         )
         index = faiss.IndexFlatIP(vectors.shape[1])
         index.add(vectors[1:])
         scores, ids = index.search(vectors[:1], min(len(docs), 3))
+        event("semantic_retrieval")
         return [
             docs[i] for score, i in zip(scores[0], ids[0], strict=True) if score > 0.45
         ]

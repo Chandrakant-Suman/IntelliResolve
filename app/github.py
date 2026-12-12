@@ -1,6 +1,7 @@
 """Explicitly approved publication to a dedicated sandbox only."""
 
 import base64
+import re
 
 import httpx
 
@@ -19,6 +20,71 @@ def target(cfg):
     ):
         return ""
     return SANDBOX
+
+
+def sync_publications(db, cfg, transport=None):
+    """Refresh sandbox metadata without closing a request on the user's behalf."""
+    if not target(cfg):
+        return 0
+    links = []
+    for record in db.find("approvals"):
+        if record.get("target") != SANDBOX or not record.get("url"):
+            continue
+        match = re.fullmatch(
+            rf"https://github.com/{re.escape(SANDBOX)}/(pull|issues)/([1-9][0-9]*)",
+            record["url"],
+        )
+        if match:
+            links.append((record, *match.groups()))
+    if not links:
+        return 0
+    headers = {"Authorization": "Bearer " + cfg.sandbox_github_token.get_secret_value()}
+    completed = 0
+    with httpx.Client(
+        base_url=f"https://api.github.com/repos/{SANDBOX}/",
+        headers=headers,
+        timeout=cfg.tool_timeout,
+        transport=transport,
+        follow_redirects=False,
+    ) as client:
+        for record, kind, number in links:
+            try:
+                path = "pulls" if kind == "pull" else "issues"
+                response = client.get(f"{path}/{number}").raise_for_status().json()
+                if response["html_url"] != record["url"] or response["state"] not in (
+                    "open",
+                    "closed",
+                ):
+                    raise ValueError("Unexpected remote metadata")
+                state = "merged" if response.get("merged") else response["state"]
+                previous = db.find("remote", key=record["url"])
+                before = previous[0]["state"] if previous else None
+                db.put(
+                    "remote",
+                    record["url"],
+                    {
+                        "url": record["url"],
+                        "state": state,
+                        "draft": bool(response.get("draft")),
+                        "checked": stamp(),
+                    },
+                    record["ref"],
+                    replace=True,
+                )
+                if state != before:
+                    db.audit(
+                        "agent",
+                        "sync " + kind,
+                        record["ref"],
+                        "observed",
+                        before=before,
+                        after=state,
+                    )
+                completed += 1
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                event("sandbox_sync_failed", tool=kind)
+                db.audit("agent", "sync " + kind, record["ref"], "remote failure")
+    return completed
 
 
 def publish_review(db, cfg, s, actor, kind, ref, transport=None):

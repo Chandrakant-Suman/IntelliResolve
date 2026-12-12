@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.agent import turn
 from app.engineering import inspect_case, validate_patch
-from app.github import publish_review, target
+from app.github import publish_review, sync_publications, target
 from app.knowledge import publish
 from app.ownership import follow, reminders
 from app.product import FIELDS, approve, draft, markdown
@@ -120,6 +120,12 @@ def detail(request: Request, case: str, user=auth):
         )
     }
     data["documents"] = [markdown(d) for d in data["prds"]]
+    data["remote"] = [
+        remote
+        for item in data["approvals"]
+        if item.get("url")
+        for remote in db.find("remote", key=item["url"])
+    ]
     if user[1] == "admin":
         data["audit"] = db.find("audit", parent=case)
     return data
@@ -160,7 +166,7 @@ def execute(request: Request, command: Action, user=auth):
                 return {"status": "saved"}
             if a == "sync" and role in {"admin", "pm", "engineer"}:
                 reminders(db)
-                return {"status": "synced"}
+                return {"status": "synced", "publications": sync_publications(db, cfg)}
             s = visible(db, command.case, name, role)
             if (
                 role != "admin"

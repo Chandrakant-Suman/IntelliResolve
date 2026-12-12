@@ -5,10 +5,13 @@ from pathlib import Path
 import httpx
 import streamlit as st
 from design import BRAND, sign_in, styles
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
-load_dotenv()
-url = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
+url = (
+    os.getenv("API_URL")
+    or dotenv_values(".env").get("API_URL")
+    or "http://127.0.0.1:8000"
+).rstrip("/")
 st.set_page_config(
     page_title="IntelliResolve", layout="wide", page_icon=":material/layers:"
 )
@@ -124,9 +127,20 @@ with tracker:
             if status in ("All", s["status"])
         ]
     )
-    if role in ("pm", "engineer", "admin") and st.button("Check reminders"):
+    if role in ("pm", "engineer", "admin") and st.button(
+        "Refresh reminders and GitHub status"
+    ):
         act("sync")
 with quality:
+    live = Path(__file__).resolve().parents[1] / "artifacts" / "live.json"
+    if live.exists():
+        sample = json.loads(live.read_text(encoding="utf8"))
+        st.subheader("Live provider smoke test")
+        st.caption(
+            f"{sample['correct']} correct across {sample['attempted']} attempts · {sample['planned']} planned. Synthetic examples only."
+        )
+        st.dataframe(sample["cases"], hide_index=True)
+        st.divider()
     path = Path(__file__).resolve().parents[1] / "evaluation" / "results.json"
     if path.exists():
         report = json.loads(path.read_text())
@@ -276,6 +290,12 @@ with product:
             if st.button("Request changes"):
                 act("reject", case, ref=ref, text=value)
 with tracker:
+    for remote in details["remote"]:
+        st.link_button(
+            f"GitHub · {remote['state']}" + (" · draft" if remote["draft"] else ""),
+            remote["url"],
+        )
+        st.caption("Last checked " + remote["checked"])
     st.json(details["tasks"])
     note = st.text_area("Evidence or blocker")
     for action in {

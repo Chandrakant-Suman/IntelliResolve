@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from app.api import router
 from app.config import Settings
 from app.events import configure, correlation, event
+from app.github import sync_publications
 from app.knowledge import publish
 from app.ownership import reminders
 from app.store import Store
@@ -44,6 +45,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         reminders(api.state.store)
         scheduler = BackgroundScheduler()
+        scheduler.add_job(
+            sync_publications,
+            "interval",
+            minutes=30,
+            args=[api.state.store, cfg],
+            max_instances=1,
+        )
         scheduler.add_job(
             reminders, "interval", minutes=30, args=[api.state.store], max_instances=1
         )

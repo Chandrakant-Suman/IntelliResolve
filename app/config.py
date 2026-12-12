@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -50,9 +51,9 @@ class Settings(BaseSettings):
         for name in ("gemini", "groq"):
             key = getattr(self, name + "_api_key")
             model = getattr(self, name + "_model")
-            if bool(key) != bool(model) or (
-                model and not all(c.isalnum() or c in "-_." for c in model)
-            ):
+            segment = r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}"
+            pattern = segment if name == "gemini" else rf"(?:{segment}/)?{segment}"
+            if bool(key) != bool(model) or (model and not re.fullmatch(pattern, model)):
                 raise ValueError(f"Configure both {name} API key and valid model ID")
         if self.evaluation_mode == "live" and not (
             self.free_tier_confirmed and (self.gemini_api_key or self.groq_api_key)
