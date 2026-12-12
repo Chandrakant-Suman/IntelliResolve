@@ -13,7 +13,7 @@ The [source repository](https://github.com/Chandrakant-Suman/IntelliResolve) con
 ## Manual and external actions
 1. Provision synthetic accounts using the README. Rehearse the [script](DEMO_SCRIPT.md) and record the real walkthrough. No recording is supplied.
 2. For live AI, authorize only billing-disabled providers and rerun representative cases. Inspect classification quality and any unsupported claims before presenting the result as AI performance.
-3. For publication tests, supply a separate sandbox repository and scoped credentials. Reconcile any interrupted action manually. No issue or PR was created by the application during tests.
+3. The [dedicated sandbox](https://github.com/Chandrakant-Suman/IntelliResolve-Sandbox) has independent CI. Live publication requires a sandbox-only credential and independent approval. Reconcile any interrupted action manually. No issue or PR was created by the application during tests.
 4. For a public deployment, address [access limitations](SECURITY.md) and supply approved free hosting, persistent storage and deployment settings. Verify the deployed revision, storage, frontend and rollback using [the runbook](DEPLOYMENT.md).
 5. Review unresolved engineering items before release. Remote status sync, fully automatic PRD discovery, generic code repair, static and dependency checks and production operational hardening remain incomplete. No release tag or public deployment is claimed.
 

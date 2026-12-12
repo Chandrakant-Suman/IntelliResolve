@@ -22,9 +22,9 @@ class Settings(BaseSettings):
     gemini_model: str | None = None
     groq_model: str | None = None
     free_tier_confirmed: bool = False
-    github_token: SecretStr | None = None
-    github_owner: str | None = Field(None, pattern="^[a-zA-Z0-9-]+$")
-    github_sandbox_repo: str | None = Field(None, pattern="^[a-zA-Z0-9_-]+$")
+    sandbox_github_token: SecretStr | None = None
+    github_owner: Literal["Chandrakant-Suman"] = "Chandrakant-Suman"
+    github_sandbox_repo: Literal["IntelliResolve-Sandbox"] = "IntelliResolve-Sandbox"
     jwt_secret: SecretStr | None = Field(None, min_length=32)
     log_level: Literal["INFO", "WARNING", "ERROR"] = "INFO"
     max_iterations: int = Field(6, ge=1, le=15)

@@ -5,18 +5,20 @@ import base64
 import httpx
 
 from app.agent import stamp
+from app.events import event
+
+SANDBOX = "Chandrakant-Suman/IntelliResolve-Sandbox"
+SANDBOX_ID = 1494332219
+BASELINE = "6eda4ba46bb7e5a51b4075519fd8f4ac2d630a83"  # pragma: allowlist secret - public sandbox commit
 
 
 def target(cfg):
-    repo = cfg.github_sandbox_repo
-    if not (
-        cfg.github_token
-        and cfg.github_owner
-        and repo
-        and repo.lower().endswith("-sandbox")
+    if (
+        not cfg.sandbox_github_token
+        or f"{cfg.github_owner}/{cfg.github_sandbox_repo}" != SANDBOX
     ):
         return ""
-    return f"{cfg.github_owner}/{repo}"
+    return SANDBOX
 
 
 def publish_review(db, cfg, s, actor, kind, ref, transport=None):
@@ -39,6 +41,11 @@ def publish_review(db, cfg, s, actor, kind, ref, transport=None):
     ):
         title = "Deduplicate paid collections by transaction ID"
         evidence = db.find("evidence", key=ref, parent=s["id"])[0]
+        if (
+            evidence.get("repository") != SANDBOX
+            or evidence.get("fixture_revision") != BASELINE
+        ):
+            raise ValueError("Repeat investigation against current sandbox")
         body = f"Synthetic reproduction returned {evidence['actual']} instead of {evidence['expected']}. Unique aggregation passed the local fixture checks. Review the strategy change before merging."
     else:
         raise ValueError("Nothing eligible for publication")
@@ -51,36 +58,44 @@ def publish_review(db, cfg, s, actor, kind, ref, transport=None):
         raise ValueError("Publication already attempted. Reconcile with the remote.")
     record = {"actor": actor, "target": repo, "ref": ref, "kind": kind, "at": stamp()}
     headers = {
-        "Authorization": "Bearer " + cfg.github_token.get_secret_value(),
+        "Authorization": "Bearer " + cfg.sandbox_github_token.get_secret_value(),
         "Accept": "application/vnd.github+json",
     }
     with httpx.Client(
         base_url=f"https://api.github.com/repos/{repo}/",
         headers=headers,
         transport=transport,
+        follow_redirects=False,
         timeout=cfg.tool_timeout,
     ) as client:
         meta = client.get(str(client.base_url).rstrip("/")).raise_for_status().json()
         if (
-            meta["full_name"].lower() != repo.lower()
+            meta["full_name"] != SANDBOX
+            or meta["id"] != SANDBOX_ID
             or meta["default_branch"] != "main"
         ):
             raise PermissionError()
-        db.put("approvals", action_id, record, s["id"])
-        db.audit(actor, "authorize " + kind, ref, "approved", approval=action_id)
-        payload = {"title": marker + " " + title, "body": body}
-        if kind == "issue":
-            response = client.post("issues", json=payload)
-        else:
+        if kind == "pull":
             head = (
                 client.get("git/ref/heads/main")
                 .raise_for_status()
                 .json()["object"]["sha"]
             )
+            if head != BASELINE:
+                event("sandbox_revision_changed", workflow_id=s["id"])
+                raise ValueError("Review and retest the new sandbox revision first")
+            record["base_sha"] = head
             path = "contents/sandbox/collections.mode"
             original = client.get(path, params={"ref": head}).raise_for_status().json()
             if base64.b64decode(original["content"]).strip() != b"paid":
                 raise ValueError("Sandbox source changed")
+        db.put("approvals", action_id, record, s["id"])
+        db.audit(actor, "authorize " + kind, ref, "approved", approval=action_id)
+        event("sandbox_publication_started", tool=kind, workflow_id=s["id"])
+        payload = {"title": marker + " " + title, "body": body}
+        if kind == "issue":
+            response = client.post("issues", json=payload)
+        else:
             branch = "fix/collections-" + ref
             client.post(
                 "git/refs", json={"ref": "refs/heads/" + branch, "sha": head}
@@ -100,4 +115,5 @@ def publish_review(db, cfg, s, actor, kind, ref, transport=None):
         record["url"] = response.raise_for_status().json()["html_url"]
         db.put("approvals", action_id, record, s["id"], replace=True)
         db.audit(actor, "publish " + kind, ref, "published", approval=action_id)
+        event("sandbox_publication_completed", tool=kind, workflow_id=s["id"])
         return record

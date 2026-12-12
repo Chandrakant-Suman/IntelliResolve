@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.agent import save, stamp
 from app.events import event
+from app.github import BASELINE, SANDBOX
 from sandbox.service import service, total
 
 TOOLS = {"collections": "paid", "report": "all", "dialer": None}
@@ -35,6 +36,8 @@ def inspect_case(db, state, cfg, *, cutoff=19, policy=19):
             )
         evidence = {
             "scope": "Synthetic reproduction only",
+            "repository": SANDBOX,
+            "fixture_revision": BASELINE,
             "api": result,
             "log": log.read_text(),
             "source": inspect.getsource(total if tool != "dialer" else service),

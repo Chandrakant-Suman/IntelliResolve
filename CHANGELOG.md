@@ -1,5 +1,8 @@
 # Changes
 
+## Repository separation
+Pinned the independent sandbox baseline for investigation and draft publication. Added repository identity, fixture parity and staged template checks.
+
 ## M8
 Added disposable API-level patch retesting, evidence-bound draft PR publication, GitHub issue publication, initial product briefs, offline test isolation, recovery tests, setup and submission documentation.
 

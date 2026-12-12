@@ -18,11 +18,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Chandrakant-Suman/IntelliResolve-Sandbox
+          ref: 6eda4ba46bb7e5a51b4075519fd8f4ac2d630a83 # pragma: allowlist secret - public sandbox commit
+          path: .tools/sandbox-pin
+          persist-credentials: false
+      - name: Verify offline fixture against sandbox commit
+        run: |
+          test "$(git rev-parse HEAD:sandbox)" = "$(git -C .tools/sandbox-pin rev-parse HEAD:sandbox)"
+          grep -Fq "$(git -C .tools/sandbox-pin rev-parse HEAD)" app/github.py
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: requirements*.txt
+      - run: python scripts/check_template.py
       - run: python -m pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .

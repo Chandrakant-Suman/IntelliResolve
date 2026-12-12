@@ -1,5 +1,7 @@
 # Development log
 
+13 December 2026 • Connected IntelliResolve-Sandbox. Pushed its synthetic service and read-only CI in 6eda4ba. Two local tests passed and GitHub run 49022508219 succeeded. Both repository fixture trees matched. Main now rejects unrelated repositories and stale fixtures. Publication remains opt-in with mock HTTP regression tests. Added an index check for empty credential placeholders.
+
 13 December 2026 • Final verification. M7 4cda3ea on main passed CI 49021219564 after 19 local tests. M8 be9c25f adds GitHub HTTP publication, service-level patch validation, automatic discovery notes and recovery checks. Local regression passed 22 tests at 89% coverage. See TEST_REPORT.md for command results and commit checkpoints. Author and committer matched Chandrakant Suman on all eight implementation commits. The final documentation push and CI are tracked by GitHub. Remaining external actions are in SUBMISSION_READINESS.md.
 
 M1 report • Local service implemented. See CHANGELOG, TEST_REPORT and KNOWN_LIMITATIONS. Windows restricted pytest temp access, so tests ran with ordinary user permissions. No external models or paid services used. CI and push pending at this checkpoint. M2 depends on storage and provider validation.
