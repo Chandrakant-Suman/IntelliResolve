@@ -1,3 +1,4 @@
 # Limits
 M1 supplies service infrastructure. Live MongoDB and model calls require external configuration. Billing status cannot be established from an API key. Use only accounts with billing disabled. The request budget counts generation attempts including their availability probe. A database outage stops work. No production deployment or video yet.
 M2 Use bounded LangGraph turns with explicit offline heuristics to avoid mandatory API costs. Offline interpretation is limited and confidence is uncalibrated.
+M3 Use disposable synthetic SQLite fixtures and allowlisted strategy diffs. No generated code execution or remote PR publication. Dialer probe checks hour 19 only.

@@ -19,3 +19,4 @@ S5 | Failed fix | 3 | sandbox | preserve failure
 Q | Quality, latency, unseen inputs and faults | 7 | evaluation | repeatable scores
 R | Source, CI, deployment, setup, limitations, decisions, interview and video | 1–8 | docs | clean install and live rehearsal
 M2 partially implemented. app/agent.py tests/test_agent.py requirements.txt | route and persist structured conversation decisions
+M3 partially implemented. app/engineering.py sandbox tests/test_engineering.py | reproduce sandbox defects and validate bounded strategy changes
