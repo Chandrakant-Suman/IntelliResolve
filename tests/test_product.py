@@ -15,6 +15,9 @@ def test_stakeholders(tmp_path):
         db, cfg, "u", "Agents currently spend 10 minutes on notes, target 5", s["id"]
     )
     assert s["status"] == "discovery"
+    first = db.find("prds", parent=s["id"])[0]
+    assert "10 minutes" in markdown(first)
+    assert "Measure" not in first["fields"]
     for field in FIELDS[:7]:
         if field != "Problem":
             draft(db, s, "pm", field, "private notes")

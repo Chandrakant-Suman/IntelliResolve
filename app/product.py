@@ -17,6 +17,31 @@ FIELDS = (
 )
 
 
+def initialize(db, s, claims):
+    fields = {"Problem": s["original"]}
+    for k, value in s["decision"].get("proposed_fields", {}).items():
+        if (
+            k in FIELDS
+            and k != "Problem"
+            and value.strip()
+            and any(value in claim for claim in claims)
+        ):
+            fields[k] = value
+    ref = s["id"] + "-v1"
+    doc = {
+        "ref": ref,
+        "fields": fields,
+        "conflicts": {},
+        "author": "agent",
+        "at": stamp(),
+        "context": claims[-3:],
+        "previous": None,
+    }
+    db.put("prds", ref, doc, s["id"])
+    s["version"] = ref
+    s["missing"] = [f for f in FIELDS[:7] if f not in fields]
+
+
 def draft(db, s, actor, field, value, *, resolve=False):
     if field not in FIELDS or not value.strip() or len(value) > 1200:
         raise ValueError("Choose a field and supply a value")
@@ -52,6 +77,7 @@ def draft(db, s, actor, field, value, *, resolve=False):
         "change": [field, value],
         "resolved": resolve,
         "previous": prev.get("ref"),
+        "context": prev.get("context", []),
     }
     db.put("prds", ref, doc, key)
     s["version"] = ref
@@ -73,6 +99,11 @@ def markdown(doc):
     ]
     for f in FIELDS:
         lines.extend(["## " + f, fields.get(f, "Requires confirmation")])
+    lines.extend(["## Discovery notes", *doc.get("context", [])])
+    if "Alternatives" not in fields:
+        lines.append(
+            "Compare the proposed change with removing the manual step or configuring an existing feature. Which would meet the same outcome?"
+        )
     if doc["conflicts"]:
         lines.append("## Blocked decisions")
         for k, choices in doc["conflicts"].items():

@@ -181,10 +181,17 @@ with chat:
         act("message", case, text=reply)
     st.json({k: s.get(k) for k in ("sources", "duplicates")}, expanded=False)
 with eng:
-    for e in details["evidence"]:
+    for index, e in enumerate(details["evidence"]):
         st.write(e["scope"])
         st.text(e["finding"])
         st.json(e)
+        for attempt, diff in enumerate(e.get("diffs", [])):
+            st.download_button(
+                f"Export strategy diff {attempt + 1}",
+                diff,
+                file_name="strategy.diff",
+                key=f"diff-{index}-{attempt}",
+            )
     if (
         s["status"] == "awaiting approval"
         and role in ("admin", "approver")
@@ -194,6 +201,13 @@ with eng:
     if "validation" in s:
         st.text(s["handoff"])
         st.json(s["validation"])
+        if (
+            data["destination"]
+            and s["status"] == "review"
+            and s["validation"][-1]["passed"]
+            and st.button("Publish draft PR to " + data["destination"])
+        ):
+            act("pull", case, ref=s["tested_ref"], field=data["destination"])
 with product:
     if details["documents"]:
         document = st.selectbox(
@@ -204,6 +218,13 @@ with product:
         st.text(document)
         st.download_button("Export Markdown", document, file_name="brief.md")
         st.json(details["tickets"])
+        if (
+            data["destination"]
+            and s["status"] == "in progress"
+            and document == details["documents"][-1]
+            and st.button("Publish approved ticket to " + data["destination"])
+        ):
+            act("issue", case, ref=ref, field=data["destination"])
     if s["status"] in ("discovery", "pending", "draft", "conflict", "in progress"):
         st.write("Needs confirmation", s.get("missing", []))
         field = st.selectbox("Requirement field", data["fields"])

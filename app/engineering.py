@@ -104,8 +104,18 @@ def validate_patch(db, s, actor, ref):
         if candidate not in {"unique", "paid"}:
             raise ValueError("Invalid strategy")
         with TemporaryDirectory() as tmp:
-            mode = Path(tmp) / "candidate.mode"
+            directory = Path(tmp)
+            for key in ("report", "collections"):
+                (directory / (key + ".mode")).write_text(TOOLS[key])
+            tool = s["decision"]["tool"]
+            mode = directory / (tool + ".mode")
             mode.write_text(candidate)
+            with TestClient(
+                service(
+                    directory / "test.db", directory / "test.log", strategies=directory
+                )
+            ) as client:
+                observed = client.get("/totals").raise_for_status().json()[tool]
             tests = [
                 (report["rows"], report["expected"]),
                 ([["a", 5, "pending"]], 0),
@@ -114,10 +124,13 @@ def validate_patch(db, s, actor, ref):
             if s["decision"]["tool"] == "report":
                 tests.append(([["a", 5, "paid"], ["a", -5, "reversed"]], 0))
             actual = [total(rows, mode.read_text()) for rows, _ in tests]
-            passed = actual == [expected for _, expected in tests]
+            passed = observed == report["expected"] and actual == [
+                expected for _, expected in tests
+            ]
             results.append(
                 {
                     "strategy": candidate,
+                    "api_total": observed,
                     "observed": actual,
                     "expected": [x for _, x in tests],
                     "passed": passed,
@@ -127,6 +140,7 @@ def validate_patch(db, s, actor, ref):
             if passed:
                 break
     s["validation"] = results
+    s["tested_ref"] = ref
     s["handoff"] = (
         "Local strategy diff ready for engineering review"
         if passed

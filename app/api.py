@@ -2,12 +2,14 @@ from secrets import token_urlsafe
 from threading import RLock
 from time import monotonic
 
+import httpx
 from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.agent import turn
 from app.engineering import inspect_case, validate_patch
+from app.github import publish_review, target
 from app.knowledge import publish
 from app.ownership import follow, reminders
 from app.product import FIELDS, approve, draft, markdown
@@ -16,6 +18,8 @@ from app.security import Login, hasher
 router = APIRouter()
 lock = RLock()
 permissions = {
+    "issue": set(),
+    "pull": set(),
     "edit": {"pm", "approver", "requester"},
     "resolve": {"pm", "approver"},
     "approve": {"approver"},
@@ -95,6 +99,7 @@ def workspace(request: Request, user=auth):
         "fields": FIELDS,
         "knowledge": db.find("knowledge", parent="shared"),
         "sandbox": request.app.state.cfg.sandbox_mode,
+        "destination": target(request.app.state.cfg) if role == "admin" else "",
     }
 
 
@@ -167,6 +172,17 @@ def execute(request: Request, command: Action, user=auth):
                 if cfg.sandbox_mode != "fixture" or name == s["owner"]:
                     raise PermissionError()
                 return validate_patch(db, s, name, command.ref)
+            if a in {"pull", "issue"}:
+                if command.field != target(cfg):
+                    raise PermissionError()
+                try:
+                    return publish_review(db, cfg, s, name, a, command.ref)
+                except (httpx.HTTPError, KeyError) as exc:
+                    db.audit(name, a, s["id"], "remote failure")
+                    raise HTTPException(
+                        502,
+                        "Check the sandbox repository for partial publication before retrying",
+                    ) from exc
             if a in {"edit", "resolve"}:
                 if s.get("version", "") != command.ref:
                     raise ValueError()
@@ -176,6 +192,8 @@ def execute(request: Request, command: Action, user=auth):
             if a in {"approve", "reject"}:
                 return approve(db, s, name, command.ref, command.text, a == "approve")
             if a in {"deliver", "block", "resume", "confirm", "reopen"}:
+                if a == "deliver" and name == s["owner"]:
+                    raise PermissionError()
                 return follow(db, s, name, a, command.text)
             raise PermissionError()
         except PermissionError as exc:

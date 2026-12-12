@@ -27,6 +27,12 @@ def test_resolution(tmp_path, subject, status):
 def test_policy(tmp_path):
     cfg = Settings(_env_file=None, sqlite_path=tmp_path / "db", sandbox_mode="fixture")
     db = Store(cfg)
-    s = turn(db, cfg, "u", "calling blocked after 7 PM", investigate=inspect_case)
+    s = turn(
+        db,
+        cfg,
+        "u",
+        "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+        investigate=inspect_case,
+    )
     assert [h["category"] for h in s["history"]] == ["bug", "configuration"]
     assert "Intentional" in s["decision"]["reason"]
