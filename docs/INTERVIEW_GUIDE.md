@@ -15,10 +15,10 @@
 ## Engineering and product
 11. **What is reproduced?** The synthetic ledger returns 250 paid against 150 after deduplication.
 12. **What independent check exists?** A distinct-transaction SQL query provides the comparison.
-13. **Why restrict fixes?** Unrestricted Python could access the host. Only known aggregation modes are evaluated.
-14. **What changes on disk?** A temporary directory holds strategy files, a database and service log.
+13. **How is a fix produced?** app/repair.py asks the configured model for a replacement function, or runs an offline search that rewrites the defective function's syntax tree from hypotheses (repeated IDs, non-paid rows, reversals) found in evidence and failing tests.
+14. **How is generated code contained?** A static check allows one function with the same signature and no imports, dunder names or dangerous builtins. It then runs in a separate `python -I -S` process with an empty environment, a temporary directory, a timeout and only pure builtins (plus memory and CPU limits on Linux). This is not an OS sandbox, which the documentation states.
 15. **What invalidates a candidate?** An API mismatch or failed trusted example prevents success.
-16. **Why does the report escalate?** Neither strategy correctly handles reversed payments across all tests.
+16. **Why does the report escalate?** The first candidate fails the trusted reversed-payment case. No knowledge defines how reversals behave, so the agent asks instead of inventing a rule. After an admin documents the rule, the second attempt nets out reversals and passes.
 17. **Can it change calling policy?** No. The tool reads the hour from the claim ("after 7 PM" → 19:00), calls the read-only sandbox endpoint for that hour and compares the configured cutoff with policy. A claim at 18:00 is not reproduced and stays an unconfirmed bug.
 18. **How does a PRD start?** Once the users, workflow or goal are known (or questions run out), app/product.py drafts every section from the conversation. Sentences are quoted verbatim as stated items with the author. Stories, Given/When/Then criteria, derived metrics, alternatives, risks, edge cases and open questions are agent proposals until an approver accepts the version. A model may add items, but any stated item without an exact quote is downgraded to a proposal.
 19. **How are contradictory statements handled?** A statement that contradicts another person's stated or agreed item in the same section opens a conflict. Both statements are kept, approval is blocked, and only a PM, approver or admin can record a free-text resolution. The resolution, both originals and who decided are kept in the next version.
@@ -46,7 +46,7 @@
 37. **How is quality measured?** Exact labels and macro F1 on 25 synthetic examples, plus independent workflow assertions.
 38. **What dominates latency?** Network requests can take seconds. The benchmark measures only local classification.
 39. **What limits scale?** A process lock serializes actions. Shared sessions, durable jobs and transactional writes would be needed for replicas.
-40. **How are PRs constrained?** An admin explicitly publishes a validated strategy to a dedicated sandbox draft branch.
+40. **How are PRs constrained?** An admin explicitly publishes a tested fix to a dedicated sandbox draft branch. The PR changes only sandbox/ledger.py, and sandbox CI requires the patched function to pass the trusted cases.
 41. **How does CI gate deployment?** A successful main push triggers an opt-in workflow that checks current SHA and readiness revision.
 42. **Where do secrets live?** Local ignored environment files or hosting secrets. CI tests require no model credentials.
 43. **How would you roll back?** Revert through review, run CI again, verify revision and check preserved cases.
@@ -62,3 +62,5 @@ Add a new clarification condition in app/agent.py inside local. First write a fa
 48. **What does the WhatsApp probe show?** A delivery complaint starts as a bug. The sandbox reports 2 queued messages and a missing template_id, so the label is revised to configuration and an admin change is recommended. The agent never edits configuration.
 49. **Why not let the model write the PRD directly?** It would mix facts with guesses. The service keeps the model's items, but anything presented as a fact must quote the speaker or it is downgraded to a proposal, and proposals only become agreed through an independent approver.
 50. **What happens after a PRD is approved and someone adds new information?** A new version is created, the case returns to pending approval and existing tickets are marked "needs re-approval". Agreed items remain unless someone contradicts them, which opens a conflict.
+51. **Change a core workflow live: how would you add a new defect?** Add a defective function to sandbox/ledger.py, its trusted cases to sandbox/acceptance.json, map the tool name in app/repair.py FUNCTIONS and route the tool in app/agent.py TOOLS. The repair loop, isolation and publication need no change.
+52. **What if the model writes malicious code?** The static check rejects imports, dunder access and dangerous builtins before anything runs. A test (test_unsafe_model_code_is_never_run) shows such a candidate is recorded as failed and never executed.

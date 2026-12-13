@@ -235,22 +235,41 @@ with eng:
         st.text(e["finding"])
         with st.expander("View investigation evidence"):
             st.json(e)
-        for attempt, diff in enumerate(e.get("diffs", [])):
-            st.download_button(
-                f"Export strategy diff {attempt + 1}",
-                diff,
-                file_name="strategy.diff",
-                key=f"diff-{index}-{attempt}",
+        if e.get("escalation"):
+            st.warning(e["escalation"])
+        if e.get("proposal"):
+            st.caption(
+                f"Proposed fix · {e['proposal']['generator']} · "
+                f"{e['proposal']['hypothesis']}"
             )
+            st.code(e["proposal"]["diff"], language="diff")
     if (
         s["status"] == "awaiting approval"
         and role in ("admin", "approver")
-        and st.button("Approve and test in sandbox")
+        and st.button("Approve isolated testing of generated fixes")
     ):
         act("test", case, ref=s["evidence"][-1])
     if "validation" in s:
         st.text(s["handoff"])
-        st.json(s["validation"])
+        for attempt in s["validation"]:
+            icon = "✅" if attempt["passed"] else "❌"
+            with st.expander(
+                f"{icon} Attempt {attempt['attempt']} · {attempt['generator']} · "
+                f"{attempt['reason']}"
+            ):
+                st.write(attempt["hypothesis"])
+                if attempt["diff"]:
+                    st.code(attempt["diff"], language="diff")
+                    st.download_button(
+                        "Export diff",
+                        attempt["diff"],
+                        file_name=f"attempt-{attempt['attempt']}.diff",
+                        key=f"diff-{attempt['attempt']}",
+                    )
+                st.dataframe(attempt["results"], hide_index=True)
+        if s.get("escalation"):
+            st.error(s["escalation"]["next_step"])
+            st.json(s["escalation"])
         if (
             data["destination"]
             and s["status"] == "review"
@@ -267,14 +286,18 @@ with product:
         )
         st.markdown(document)
         st.download_button("Export Markdown", document, file_name="brief.md")
-        st.json(details["tickets"])
-        if (
-            data["destination"]
-            and s["status"] == "in progress"
-            and document == details["documents"][-1]
-            and st.button("Publish approved ticket to " + data["destination"])
-        ):
-            act("issue", case, ref=ref, field=data["destination"])
+        for ticket in details["tickets"]:
+            with st.expander(f"Ticket · {ticket['title']} · {ticket['status']}"):
+                st.json(ticket)
+                if (
+                    data["destination"]
+                    and s["status"] == "in progress"
+                    and ticket["status"] == "open"
+                    and st.button(
+                        "Publish to " + data["destination"], key="pub-" + ticket["id"]
+                    )
+                ):
+                    act("issue", case, ref=ticket["id"], field=data["destination"])
     if s["status"] in ("discovery", "pending", "draft", "conflict", "in progress"):
         if s.get("missing"):
             st.warning("A person still needs to state: " + ", ".join(s["missing"]))

@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     max_retries: int = Field(1, ge=0, le=3)
     llm_timeout: int = Field(15, ge=1, le=60)
     tool_timeout: int = Field(5, ge=1, le=30)
+    max_patch_attempts: int = Field(3, ge=1, le=5)
     sandbox_mode: Literal["disabled", "fixture"] = "disabled"
     api_url: HttpUrl = HttpUrl("http://127.0.0.1:8000")
     evaluation_mode: Literal["offline", "live"] = "offline"

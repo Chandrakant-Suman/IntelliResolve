@@ -1,3 +1,4 @@
+import base64
 import json
 
 import httpx
@@ -7,6 +8,7 @@ from app.agent import turn
 from app.config import Settings
 from app.engineering import inspect_case, validate_patch
 from app.github import BASELINE, SANDBOX, SANDBOX_ID, publish_review, target
+from app.repair import LEDGER
 from app.store import Store
 
 
@@ -39,7 +41,7 @@ def test_sandbox_only(tmp_path):
     db = Store(cfg)
     s = turn(db, cfg, "alice", "collection mismatch 250", investigate=inspect_case)
     ref = s["evidence"][0]
-    validate_patch(db, s, "reviewer", ref)
+    validate_patch(db, s, "reviewer", ref, cfg)
     calls = []
 
     def fixture(req):
@@ -58,9 +60,11 @@ def test_sandbox_only(tmp_path):
                 assert data["ref"] == "refs/heads/fix/collections-" + ref
             else:
                 assert req.method == "PUT" and req.url.path.endswith(
-                    "/contents/sandbox/collections.mode"
+                    "/contents/sandbox/ledger.py"
                 )
                 assert data["branch"] == "fix/collections-" + ref
+                patched = base64.b64decode(data["content"]).decode()
+                assert patched == s["patch"]["file"] and ".values()" in patched
         return httpx.Response(
             200,
             json={
@@ -68,7 +72,7 @@ def test_sandbox_only(tmp_path):
                 "id": SANDBOX_ID,
                 "default_branch": "main",
                 "object": {"sha": BASELINE},
-                "content": "cGFpZAo=",
+                "content": base64.b64encode(LEDGER.read_bytes()).decode(),
                 "sha": "blob",
                 "html_url": "https://example.invalid/review",
             },

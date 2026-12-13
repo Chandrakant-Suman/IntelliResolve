@@ -1,0 +1,16 @@
+{
+  "note": "Trusted expectations. Generated patches may only replace functions in sandbox/ledger.py; changes to this file are rejected.",
+  "collections_total": [
+    {"name": "fixture ledger", "rows": [["T1", 100, "paid"], ["T1", 100, "paid"], ["T2", 50, "paid"], ["T3", 30, "pending"]], "expected": 150},
+    {"name": "pending only", "rows": [["a", 5, "pending"]], "expected": 0},
+    {"name": "distinct equal amounts", "rows": [["a", 3, "paid"], ["b", 3, "paid"]], "expected": 6},
+    {"name": "empty ledger", "rows": [], "expected": 0}
+  ],
+  "report_total": [
+    {"name": "fixture ledger", "rows": [["T1", 100, "paid"], ["T1", 100, "paid"], ["T2", 50, "paid"], ["T3", 30, "pending"]], "expected": 150},
+    {"name": "pending only", "rows": [["a", 5, "pending"]], "expected": 0},
+    {"name": "distinct equal amounts", "rows": [["a", 3, "paid"], ["b", 3, "paid"]], "expected": 6},
+    {"name": "reversed payment", "rows": [["a", 5, "paid"], ["a", -5, "reversed"]], "expected": 0},
+    {"name": "empty ledger", "rows": [], "expected": 0}
+  ]
+}

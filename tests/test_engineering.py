@@ -3,6 +3,7 @@ import pytest
 from app.agent import turn
 from app.config import Settings
 from app.engineering import inspect_case, reported_hour, validate_patch
+from app.knowledge import publish
 from app.store import Store
 
 
@@ -16,12 +17,50 @@ def test_resolution(tmp_path, subject, status):
         db, cfg, "u", subject + " incorrect 250 expected 150", investigate=inspect_case
     )
     assert s["status"] == "awaiting approval"
+    evidence = db.find("evidence", key=s["evidence"][0], parent=s["id"])[0]
+    # The proposal is a generated code change to the real sandbox function.
+    assert evidence["proposal"]["diff"].startswith("--- a/sandbox/ledger.py")
+    assert evidence["actual"] in (250, 280) and evidence["expected"] == 150
     with pytest.raises(ValueError):
-        validate_patch(db, s, "admin", "old")
-    result = validate_patch(db, s, "admin", s["evidence"][0])
+        validate_patch(db, s, "admin", "old", cfg)
+    result = validate_patch(db, s, "admin", s["evidence"][0], cfg)
     assert result["status"] == status
-    if status == "escalated":
-        assert len(result["validation"]) == 2
+    first = result["validation"][0]
+    assert first["results"][0]["name"] == "reported reproduction"
+    if status == "review":
+        assert first["passed"] and "def collections_total" in result["patch"]["file"]
+    else:
+        # The first candidate fails a trusted case; no rule exists, so no guess.
+        assert not first["passed"] and "reversed payment" in first["reason"]
+        assert "business rule" in result["escalation"]["next_step"]
+        assert "patch" not in result
+
+
+def test_failed_fix_recovers_after_rule_is_documented(tmp_path):
+    cfg = Settings(_env_file=None, sqlite_path=tmp_path / "db", sandbox_mode="fixture")
+    db = Store(cfg)
+    publish(db, "Finance rule", "A reversal cancels the original paid transaction.")
+    s = turn(db, cfg, "u", "report shows 280 not 150", investigate=inspect_case)
+    result = validate_patch(db, s, "approver", s["evidence"][0], cfg)
+    assert [a["passed"] for a in result["validation"]] == [False, True]
+    assert "reversal" in result["validation"][1]["hypothesis"].lower()
+    assert result["status"] == "review"
+    assert "reversed" in result["patch"]["file"]
+
+
+def test_attempt_limit_escalates(tmp_path):
+    cfg = Settings(
+        _env_file=None,
+        sqlite_path=tmp_path / "db",
+        sandbox_mode="fixture",
+        max_patch_attempts=1,
+    )
+    db = Store(cfg)
+    publish(db, "Finance rule", "A reversal cancels the original paid transaction.")
+    s = turn(db, cfg, "u", "report shows 280 not 150", investigate=inspect_case)
+    result = validate_patch(db, s, "approver", s["evidence"][0], cfg)
+    assert len(result["validation"]) == 1 and result["status"] == "escalated"
+    assert "Attempt limit of 1" in result["escalation"]["next_step"]
 
 
 def test_policy(tmp_path):

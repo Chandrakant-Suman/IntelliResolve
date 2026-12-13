@@ -2,7 +2,7 @@
 
 ## Two repositories
 
-All eight modules and deployment workflows live in [IntelliResolve](https://github.com/Chandrakant-Suman/IntelliResolve). [Sandbox CI](https://github.com/Chandrakant-Suman/IntelliResolve-Sandbox/actions/workflows/ci.yml) independently tests the synthetic ledger, aggregation strategies and policy boundary on pushes and PRs. It has no deployment job. Both repositories use standard public Linux runners.
+All eight modules and deployment workflows live in [IntelliResolve](https://github.com/Chandrakant-Suman/IntelliResolve). [Sandbox CI](https://github.com/Chandrakant-Suman/IntelliResolve-Sandbox/actions/workflows/ci.yml) independently tests the synthetic ledger functions, the WhatsApp configuration and the policy boundary on pushes and PRs. On main the intentional ledger defects are expected failures. On fix/collections-* and fix/report-* branches the patched function must pass every trusted case in sandbox/acceptance.json. Formatting of sandbox/ledger.py is excluded because the runtime may not have a formatter. It has no deployment job. Both repositories use standard public Linux runners.
 
 Main CI compares its offline sandbox directory with the Git tree from the pinned sandbox revision. The app records that revision with investigation evidence and checks the repository ID, exact owner and repository name before publication. Draft PRs require the tested baseline to remain current. If sandbox main changes, review the changes, refresh the local fixture and update the revision in app/github.py and the CI checkout together. Re-run the investigation and approval workflow. No remote Python is dynamically imported.
 

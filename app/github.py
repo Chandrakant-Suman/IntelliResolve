@@ -7,10 +7,11 @@ import httpx
 
 from app.agent import stamp
 from app.events import event
+from app.repair import FUNCTIONS, LEDGER
 
 SANDBOX = "Chandrakant-Suman/IntelliResolve-Sandbox"
 SANDBOX_ID = 1494332219
-BASELINE = "436ebfeef9f8adfb3596dd38e272bd8ca0a94aed"  # pragma: allowlist secret - public sandbox commit
+BASELINE = "0a89a6a697c67ce54566861cdb93305655d6cee1"  # pragma: allowlist secret - public sandbox commit
 
 
 def target(cfg):
@@ -91,8 +92,14 @@ def publish_review(db, cfg, s, actor, kind, ref, transport=None):
     repo = target(cfg)
     if not repo or actor == s["owner"]:
         raise PermissionError()
-    if kind == "issue" and s.get("version") == ref and s["status"] == "in progress":
-        ticket = db.find("tickets", key=ref, parent=s["id"])[0]
+    tickets = db.find("tickets", key=ref, parent=s["id"]) if kind == "issue" else []
+    if (
+        tickets
+        and tickets[0].get("prd", ref) == s.get("version")
+        and tickets[0]["status"] == "open"
+        and s["status"] == "in progress"
+    ):
+        ticket = tickets[0]
         title = ticket["title"][:120]
         body = "\n\n".join(
             ticket[k] for k in ("story", "criteria", "measure", "dependencies", "done")
@@ -103,16 +110,27 @@ def publish_review(db, cfg, s, actor, kind, ref, transport=None):
         and s["evidence"][-1] == ref
         and s["status"] == "review"
         and s["validation"][-1]["passed"]
-        and s["decision"]["tool"] == "collections"
+        and s["decision"]["tool"] in FUNCTIONS
+        and s.get("patch")
     ):
-        title = "Deduplicate paid collections by transaction ID"
+        title = f"Fix {s['patch']['function']}: {s['patch']['hypothesis']}"[:120]
         evidence = db.find("evidence", key=ref, parent=s["id"])[0]
         if (
             evidence.get("repository") != SANDBOX
             or evidence.get("fixture_revision") != BASELINE
         ):
             raise ValueError("Repeat investigation against current sandbox")
-        body = f"Synthetic reproduction returned {evidence['actual']} instead of {evidence['expected']}. Unique aggregation passed the local fixture checks. Review the strategy change before merging."
+        attempts = "\n".join(
+            f"- Attempt {a['attempt']} ({a['generator']}): {a['hypothesis']} -> {a['reason']}"
+            for a in s["validation"]
+        )
+        body = (
+            f"Synthetic reproduction returned {evidence['actual']} instead of "
+            f"{evidence['expected']}. IntelliResolve generated this change, an approver "
+            "authorized isolated testing, and it passed every trusted case in "
+            f"sandbox/acceptance.json.\n\n{attempts}\n\nDraft for human review. Read "
+            "the diff and sandbox CI before deciding whether to merge."
+        )
     else:
         raise ValueError("Nothing eligible for publication")
     marker = f"[IntelliResolve {ref}]"
@@ -151,9 +169,11 @@ def publish_review(db, cfg, s, actor, kind, ref, transport=None):
                 event("sandbox_revision_changed", workflow_id=s["id"])
                 raise ValueError("Review and retest the new sandbox revision first")
             record["base_sha"] = head
-            path = "contents/sandbox/collections.mode"
+            path = "contents/sandbox/ledger.py"
             original = client.get(path, params={"ref": head}).raise_for_status().json()
-            if base64.b64decode(original["content"]).strip() != b"paid":
+            remote = base64.b64decode(original["content"]).decode()
+            local = LEDGER.read_text(encoding="utf8")
+            if remote.replace("\r\n", "\n") != local.replace("\r\n", "\n"):
                 raise ValueError("Sandbox source changed")
         db.put("approvals", action_id, record, s["id"])
         db.audit(actor, "authorize " + kind, ref, "approved", approval=action_id)
@@ -162,15 +182,15 @@ def publish_review(db, cfg, s, actor, kind, ref, transport=None):
         if kind == "issue":
             response = client.post("issues", json=payload)
         else:
-            branch = "fix/collections-" + ref
+            branch = f"fix/{s['decision']['tool']}-{ref}"
             client.post(
                 "git/refs", json={"ref": "refs/heads/" + branch, "sha": head}
             ).raise_for_status()
             client.put(
                 path,
                 json={
-                    "message": "fix: aggregate unique paid transactions",
-                    "content": base64.b64encode(b"unique\n").decode(),
+                    "message": "fix: " + s["patch"]["hypothesis"][:60].lower(),
+                    "content": base64.b64encode(s["patch"]["file"].encode()).decode(),
                     "sha": original["sha"],
                     "branch": branch,
                 },

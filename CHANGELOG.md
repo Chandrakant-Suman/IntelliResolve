@@ -1,5 +1,8 @@
 # Changes
 
+## Generated code fixes
+Replaced predefined strategy values with generated code. The sandbox has real defective functions and trusted acceptance cases. A model, or an offline syntax-tree search, writes replacement functions. After approval each one passes a static check and runs in a restricted separate process with bounded, failure-driven retries. Undocumented business rules lead to escalation with a question. Draft PRs carry the patched sandbox/ledger.py. IntelliResolve-Sandbox is pinned at 0a89a6a.
+
 ## Agent-drafted PRDs
 The agent now drafts and versions the full PRD from free-form statements by any role, separating stated, proposed and agreed items, detecting stakeholder contradictions, deriving metrics only from stated numbers and creating one ticket per requirement after independent approval. The field dropdown was removed from the Requirements tab.
 

@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Chandrakant-Suman/IntelliResolve-Sandbox
-          ref: 436ebfeef9f8adfb3596dd38e272bd8ca0a94aed # pragma: allowlist secret - public sandbox commit
+          ref: 0a89a6a697c67ce54566861cdb93305655d6cee1 # pragma: allowlist secret - public sandbox commit
           path: .tools/sandbox-pin
           persist-credentials: false
       - name: Verify offline fixture against sandbox commit

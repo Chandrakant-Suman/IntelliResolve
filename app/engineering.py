@@ -1,4 +1,3 @@
-import difflib
 import inspect
 import json
 import re
@@ -13,9 +12,19 @@ from fastapi.testclient import TestClient
 from app.agent import save, stamp
 from app.events import event
 from app.github import BASELINE, SANDBOX
-from sandbox.service import dispatch, service, total
+from app.knowledge import retrieve
+from app.repair import (
+    FUNCTIONS,
+    cases,
+    execute,
+    function_source,
+    next_candidate,
+    patched_file,
+)
+from sandbox.service import dispatch, service
 
-TOOLS = {"collections": "paid", "report": "all", "dialer": None, "whatsapp": None}
+TOOLS = {"collections", "report", "dialer", "whatsapp"}
+RULE_QUERY = "ledger total rule reversed reversal refund pending paid transaction"
 SANDBOX_DIR = Path(__file__).resolve().parent.parent / "sandbox"
 
 
@@ -45,7 +54,7 @@ def inspect_case(db, state, cfg, *, cutoff=19, policy=19):
         endpoint = {"dialer": f"/calls/{hour}", "whatsapp": "/deliveries"}
         with TestClient(service(path, log, cutoff, policy)) as client:
             result = client.get(endpoint.get(tool, "/totals")).raise_for_status().json()
-        source = {"dialer": service, "whatsapp": dispatch}.get(tool, total)
+        source = {"dialer": service, "whatsapp": dispatch}.get(tool, service)
         evidence = {
             "scope": "Synthetic reproduction only",
             "repository": SANDBOX,
@@ -102,28 +111,34 @@ def inspect_case(db, state, cfg, *, cutoff=19, policy=19):
         else:
             with closing(sqlite3.connect(path)) as dbfile:
                 rows = dbfile.execute("SELECT tx,amount,status FROM ledger").fetchall()
+                # Independent oracle: each paid transaction counted once.
                 expected = dbfile.execute(
                     "SELECT SUM(amount) FROM (SELECT DISTINCT tx,amount FROM ledger WHERE status='paid')"
                 ).fetchone()[0]
-            evidence.update(rows=rows, expected=expected, actual=result[tool])
+            name = FUNCTIONS[tool]
+            evidence.update(
+                rows=rows,
+                expected=expected,
+                actual=result[tool],
+                function=name,
+                source=function_source(name),
+            )
             if expected != result[tool]:
-                evidence["finding"] = "Repeated transaction IDs inflate the total" + (
-                    " and pending rows are included" if tool == "report" else ""
+                evidence["finding"] = (
+                    f"{name} returns {result[tool]} but the distinct paid ledger "
+                    f"total is {expected}"
                 )
-                modes = ["unique"] if tool == "collections" else ["paid", "unique"]
-                evidence["proposal"] = modes
-                evidence["diffs"] = [
-                    "".join(
-                        difflib.unified_diff(
-                            [TOOLS[tool] + "\n"],
-                            [m + "\n"],
-                            fromfile=tool + ".mode",
-                            tofile=tool + ".mode",
-                        )
-                    )
-                    for m in modes
-                ]
-                target = "awaiting approval"
+                knowledge = retrieve(db, state["owner"], RULE_QUERY)
+                candidate, reason = next_candidate(
+                    cfg, db, tool, evidence, [], knowledge
+                )
+                if candidate:
+                    evidence["proposal"] = candidate
+                    evidence["diffs"] = [candidate["diff"]]
+                    target = "awaiting approval"
+                else:
+                    evidence["escalation"] = reason
+                    target = "escalated"
     ref = uuid4().hex
     db.put("evidence", ref, evidence, state["id"])
     state["evidence"].append(ref)
@@ -131,59 +146,95 @@ def inspect_case(db, state, cfg, *, cutoff=19, policy=19):
     return state
 
 
-def validate_patch(db, s, actor, ref):
+def validate_patch(db, s, actor, ref, cfg=None):
+    """Run approved, generated candidates in isolation with bounded recovery."""
+    from app.config import Settings
+
+    cfg = cfg or Settings()
     if s["status"] != "awaiting approval" or s["evidence"][-1] != ref:
         raise ValueError("Stale patch")
     report = db.find("evidence", key=ref, parent=s["id"])[0]
+    limit = cfg.max_patch_attempts
     db.put(
-        "approvals", ref, {"actor": actor, "action": "test patch", "ref": ref}, s["id"]
+        "approvals",
+        ref,
+        {
+            "actor": actor,
+            "action": f"test up to {limit} generated candidates in an isolated process",
+            "ref": ref,
+            "first_candidate": report["proposal"]["diff"],
+        },
+        s["id"],
     )
-    results = []
-    for candidate in report["proposal"][:2]:
-        if candidate not in {"unique", "paid"}:
-            raise ValueError("Invalid strategy")
-        with TemporaryDirectory() as tmp:
-            directory = Path(tmp)
-            for key in ("report", "collections"):
-                (directory / (key + ".mode")).write_text(TOOLS[key])
-            tool = s["decision"]["tool"]
-            mode = directory / (tool + ".mode")
-            mode.write_text(candidate)
-            with TestClient(
-                service(
-                    directory / "test.db", directory / "test.log", strategies=directory
-                )
-            ) as client:
-                observed = client.get("/totals").raise_for_status().json()[tool]
-            tests = [
-                (report["rows"], report["expected"]),
-                ([["a", 5, "pending"]], 0),
-                ([["a", 3, "paid"], ["b", 3, "paid"]], 6),
-            ]
-            if s["decision"]["tool"] == "report":
-                tests.append(([["a", 5, "paid"], ["a", -5, "reversed"]], 0))
-            actual = [total(rows, mode.read_text()) for rows, _ in tests]
-            passed = observed == report["expected"] and actual == [
-                expected for _, expected in tests
-            ]
-            results.append(
-                {
-                    "strategy": candidate,
-                    "api_total": observed,
-                    "observed": actual,
-                    "expected": [x for _, x in tests],
-                    "passed": passed,
-                }
+    tool = s["decision"]["tool"]
+    trusted = cases(FUNCTIONS[tool], report)
+    knowledge = retrieve(db, s["owner"], RULE_QUERY)
+    attempts, candidate, reason = [], report["proposal"], ""
+    while candidate and len(attempts) < limit:
+        outcome = (
+            {"passed": False, "reason": candidate["check"], "results": []}
+            if candidate["check"]
+            else execute(
+                candidate["source"], candidate["function"], trusted, cfg.tool_timeout
             )
-            event("patch_validation", status="pass" if passed else "rollback")
-            if passed:
-                break
-    s["validation"] = results
+        )
+        attempts.append({**candidate, **outcome})
+        event(
+            "patch_validation",
+            status="pass" if outcome["passed"] else "rollback",
+            attempt=len(attempts),
+            workflow_id=s["id"],
+        )
+        if outcome["passed"]:
+            break
+        if len(attempts) >= limit:
+            reason = f"Attempt limit of {limit} reached."
+            break
+        candidate, reason = next_candidate(cfg, db, tool, report, attempts, knowledge)
+    passed = bool(attempts) and attempts[-1]["passed"]
+    s["validation"] = [
+        {
+            k: a[k]
+            for k in (
+                "attempt",
+                "generator",
+                "hypothesis",
+                "diff",
+                "passed",
+                "reason",
+                "results",
+            )
+        }
+        for a in attempts
+    ]
     s["tested_ref"] = ref
-    s["handoff"] = (
-        "Local strategy diff ready for engineering review"
-        if passed
-        else "Rolled back. Check reversal semantics and duplicate IDs before changing aggregation."
-    )
+    if passed:
+        winner = attempts[-1]
+        s["patch"] = {
+            "function": winner["function"],
+            "hypothesis": winner["hypothesis"],
+            "file": patched_file(winner["function"], winner["source"]),
+        }
+        s["handoff"] = (
+            f"Attempt {winner['attempt']} passed every trusted case. The original "
+            "source is unchanged; the diff is ready for engineering review."
+        )
+    else:
+        s.pop("patch", None)
+        s["handoff"] = (
+            "Escalated to engineering. Every candidate was discarded and the source is unchanged."
+        )
+        s["escalation"] = {
+            "problem": s["original"],
+            "expected": report["expected"],
+            "actual": report["actual"],
+            "evidence": ref,
+            "hypotheses": [a["hypothesis"] for a in attempts],
+            "attempts": len(attempts),
+            "failures": [r for a in attempts for r in a["results"] if not r["passed"]][
+                :6
+            ],
+            "next_step": reason or "Review the failing cases and the business rule.",
+        }
     save(db, s, "review" if passed else "escalated", actor)
     return s

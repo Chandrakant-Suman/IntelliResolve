@@ -213,7 +213,7 @@ def execute(request: Request, command: Action, user=auth):
             if a == "test":
                 if cfg.sandbox_mode != "fixture" or name == s["owner"]:
                     raise PermissionError()
-                return validate_patch(db, s, name, command.ref)
+                return validate_patch(db, s, name, command.ref, cfg)
             if a in {"pull", "issue"}:
                 if command.field != target(cfg):
                     raise PermissionError()
