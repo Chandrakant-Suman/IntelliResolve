@@ -30,4 +30,6 @@ Submit “Report incorrect, shows 280 instead of 150.” Approve testing. Show t
 ## 6:00–7:00 • Close the loop
 As engineer use Deliver on the reviewed dashboard case with a verification note. As requester describe the outcome and choose Confirm, then Reopen with a counterexample. Show persisted history, Quality and the [CI runs](https://github.com/Chandrakant-Suman/IntelliResolve/actions). Explain classifier misses.
 
+Optional unseen-input segment: submit “Customers are not receiving WhatsApp messages.” Answer “Since Monday, 2 customers say reminders never arrive.” Show the label move from bug to configuration, the 2 queued messages and the missing template_id in Investigation, and the recommendation that an admin changes it. Then try an interviewer's own wording and point at the matched cues and confidence in the decision reason.
+
 If cloud services are unavailable, use local SQLite, empty provider settings and fixture mode. If the UI is unavailable, run the named tests in REQUIREMENTS_TRACEABILITY and show the real output. Explain that this is only a fallback.

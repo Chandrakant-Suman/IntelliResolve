@@ -1,5 +1,8 @@
 # Changes
 
+## Offline triage and sandbox
+Replaced last-keyword-wins rules with weighted, explained cues (app/rules.py) and added a 30-case held-out evaluation set. Added a WhatsApp dispatch probe with an intentional missing template configuration, parsed the reported hour for the dialer probe, and pinned IntelliResolve-Sandbox 436ebfe.
+
 ## Hardening
 Added per-account and per-client sign-in throttling with audit records, focused audit, tools, agent and error log streams, a classification log event, Bandit and pip-audit CI stages and a Render Blueprint with automatic deploys off.
 

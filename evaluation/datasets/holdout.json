@@ -1,0 +1,45 @@
+{
+  "note": "Written on 13 December 2026 before the rule-based classifier was revised. Not used for tuning. Synthetic phrasing from the collections domain and general product requests.",
+  "cases": {
+    "bug": [
+      "Agents see yesterday's payments twice on the summary screen",
+      "Since this morning the export button throws a server error",
+      "WhatsApp reminders show sent but customers never got them",
+      "The dialer drops every call after about ten seconds",
+      "Total recovered amount on the home page doesn't match the bank statement",
+      "Login page keeps spinning and never loads for the field team"
+    ],
+    "configuration": [
+      "New supervisor account can't see the team leaderboard",
+      "Reminder messages go out at 3 AM instead of business hours",
+      "The calling window seems to be set wrong for the Pune branch",
+      "API key for the SMS gateway expired",
+      "Our agents lost access to the recordings folder after the role change",
+      "Daily limit on outbound calls is too low for the campaign"
+    ],
+    "feature": [
+      "Managers want a way to download monthly collection reports as PDF",
+      "Could we get a WhatsApp template builder?",
+      "It would be great to have an auto-dialer for broken promises",
+      "Please create a screen to assign accounts to agents in bulk",
+      "We would like customers to pay through a link in the message",
+      "Need a dashboard for legal escalations"
+    ],
+    "enhancement": [
+      "The reports page takes too long to load, can it be quicker?",
+      "Make the customer search accept partial phone numbers",
+      "Agents want the call notes box to be bigger",
+      "Show the payment date next to the amount in the existing ledger view",
+      "Improve agent productivity on the follow-up queue",
+      "The existing filter should also let us pick multiple branches"
+    ],
+    "duplicate": [
+      "This is the same dashboard total problem Ravi raised last week",
+      "Already reported: WhatsApp messages not delivered",
+      "Another ticket for the dialer slowness we logged on Monday",
+      "Same as ticket 431",
+      "I think someone already asked for the PDF download",
+      "Raising again the export error from case 88"
+    ]
+  }
+}

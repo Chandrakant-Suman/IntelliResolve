@@ -1,26 +1,56 @@
-text,expected,actual,question,microseconds
-Orders disappear on refresh,bug,bug,"For “Orders disappear on refresh”, what did you expect and what did you observe in one specific example?",989.6
-Search fails intermittently,bug,bug,"For “Search fails intermittently”, what did you expect and what did you observe in one specific example?",50.1
-Blank chart after login,bug,bug,"For “Blank chart after login”, what did you expect and what did you observe in one specific example?",20.8
-Payment mismatch,bug,bug,"For “Payment mismatch”, what did you expect and what did you observe in one specific example?",13.1
-We need to fix the crash,bug,feature,"Who experiences the problem behind “We need to fix the crash”, and during which task?",16.6
-Permission denied for supervisors,configuration,configuration,"For “Permission denied for supervisors”, what did you expect and what did you observe in one specific example?",14.1
-Notifications disabled,configuration,configuration,"For “Notifications disabled”, what did you expect and what did you observe in one specific example?",13.1
-Timezone setting incorrect,configuration,bug,"For “Timezone setting incorrect”, what did you expect and what did you observe in one specific example?",13.6
-Team cannot access billing,configuration,bug,"For “Team cannot access billing”, what did you expect and what did you observe in one specific example?",14.3
-Quota exhausted,configuration,bug,"For “Quota exhausted”, what did you expect and what did you observe in one specific example?",11.3
-Add spreadsheet export,feature,feature,"Who experiences the problem behind “Add spreadsheet export”, and during which task?",12.3
-We need batch invitations,feature,feature,"Who experiences the problem behind “We need batch invitations”, and during which task?",13.7
-Introduce bulk uploads,feature,feature,"Who experiences the problem behind “Introduce bulk uploads”, and during which task?",12.3
-Can you build a weekly digest?,feature,bug,"For “Can you build a weekly digest?”, what did you expect and what did you observe in one specific example?",12.5
-Support QR receipts,feature,bug,"For “Support QR receipts”, what did you expect and what did you observe in one specific example?",11.6
-Improve sorting,enhancement,enhancement,"Who experiences the problem behind “Improve sorting”, and during which task?",12.8
-Make filters faster,enhancement,enhancement,"Who experiences the problem behind “Make filters faster”, and during which task?",11.5
-Enhance our reports,enhancement,enhancement,"Who experiences the problem behind “Enhance our reports”, and during which task?",12.8
-Reduce search latency,enhancement,bug,"For “Reduce search latency”, what did you expect and what did you observe in one specific example?",10.6
-Simplify checkout,enhancement,bug,"For “Simplify checkout”, what did you expect and what did you observe in one specific example?",11.1
-Duplicate of payroll outage,duplicate,duplicate,"For “Duplicate of payroll outage”, what did you expect and what did you observe in one specific example?",11.5
-Repeated invoice request,duplicate,duplicate,"For “Repeated invoice request”, what did you expect and what did you observe in one specific example?",10.9
-Same issue as yesterday,duplicate,bug,"For “Same issue as yesterday”, what did you expect and what did you observe in one specific example?",10.9
-Duplicate error report,duplicate,bug,"For “Duplicate error report”, what did you expect and what did you observe in one specific example?",11.9
-Already tracked in case 12,duplicate,bug,,13.6
+dataset,text,expected,actual,confidence,question,microseconds
+development,Orders disappear on refresh,bug,bug,0.85,"For “Orders disappear on refresh”, what did you expect and what did you observe in one specific example?",4182.2
+development,Search fails intermittently,bug,bug,0.85,"For “Search fails intermittently”, what did you expect and what did you observe in one specific example?",562.0
+development,Blank chart after login,bug,bug,0.85,"For “Blank chart after login”, what did you expect and what did you observe in one specific example?",118.0
+development,Payment mismatch,bug,bug,0.85,"For “Payment mismatch”, what did you expect and what did you observe in one specific example?",225.8
+development,We need to fix the crash,bug,bug,0.67,"For “We need to fix the crash”, what did you expect and what did you observe in one specific example?",325.3
+development,Permission denied for supervisors,configuration,configuration,0.85,"For “Permission denied for supervisors”, what did you expect and what did you observe in one specific example?",360.7
+development,Notifications disabled,configuration,configuration,0.85,"For “Notifications disabled”, what did you expect and what did you observe in one specific example?",272.0
+development,Timezone setting incorrect,configuration,configuration,0.62,"For “Timezone setting incorrect”, what did you expect and what did you observe in one specific example?",318.8
+development,Team cannot access billing,configuration,configuration,0.67,"For “Team cannot access billing”, what did you expect and what did you observe in one specific example?",401.7
+development,Quota exhausted,configuration,configuration,0.85,"For “Quota exhausted”, what did you expect and what did you observe in one specific example?",266.1
+development,Add spreadsheet export,feature,feature,0.85,"Who experiences the problem behind “Add spreadsheet export”, and during which task?",199.9
+development,We need batch invitations,feature,feature,0.85,"Who experiences the problem behind “We need batch invitations”, and during which task?",237.8
+development,Introduce bulk uploads,feature,feature,0.85,"Who experiences the problem behind “Introduce bulk uploads”, and during which task?",212.1
+development,Can you build a weekly digest?,feature,feature,0.85,"Who experiences the problem behind “Can you build a weekly digest?”, and during which task?",298.7
+development,Support QR receipts,feature,feature,0.85,"Who experiences the problem behind “Support QR receipts”, and during which task?",222.9
+development,Improve sorting,enhancement,enhancement,0.85,"Who experiences the problem behind “Improve sorting”, and during which task?",156.4
+development,Make filters faster,enhancement,enhancement,0.85,"Who experiences the problem behind “Make filters faster”, and during which task?",388.9
+development,Enhance our reports,enhancement,enhancement,0.85,"Who experiences the problem behind “Enhance our reports”, and during which task?",270.0
+development,Reduce search latency,enhancement,enhancement,0.85,"Who experiences the problem behind “Reduce search latency”, and during which task?",261.0
+development,Simplify checkout,enhancement,enhancement,0.85,"Who experiences the problem behind “Simplify checkout”, and during which task?",232.2
+development,Duplicate of payroll outage,duplicate,duplicate,0.85,"Which earlier case or ticket does this repeat, and has anything changed since?",353.5
+development,Repeated invoice request,duplicate,duplicate,0.85,"Which earlier case or ticket does this repeat, and has anything changed since?",296.2
+development,Same issue as yesterday,duplicate,duplicate,0.85,"Which earlier case or ticket does this repeat, and has anything changed since?",283.7
+development,Duplicate error report,duplicate,duplicate,0.49,"Which earlier case or ticket does this repeat, and has anything changed since?",260.4
+development,Already tracked in case 12,duplicate,duplicate,0.85,,378.0
+holdout,Agents see yesterday's payments twice on the summary screen,bug,bug,0.85,"For “Agents see yesterday's payments twice on the summary screen”, what did you expect and what did you observe in one specific example?",1227.3
+holdout,Since this morning the export button throws a server error,bug,bug,0.7,"For “Since this morning the export button throws a server error”, what did you expect and what did you observe in one specific example?",767.0
+holdout,WhatsApp reminders show sent but customers never got them,bug,bug,0.85,"For “WhatsApp reminders show sent but customers never got them”, what did you expect and what did you observe in one specific example?",681.3
+holdout,The dialer drops every call after about ten seconds,bug,bug,0.85,"When does calling fail, and what does the dialer display?",741.9
+holdout,Total recovered amount on the home page doesn't match the bank statement,bug,bug,0.85,"For “Total recovered amount on the home page doesn't match the bank stateme”, what did you expect and what did you observe in one specific example?",1899.4
+holdout,Login page keeps spinning and never loads for the field team,bug,bug,0.85,"For “Login page keeps spinning and never loads for the field team”, what did you expect and what did you observe in one specific example?",1289.0
+holdout,New supervisor account can't see the team leaderboard,configuration,configuration,0.62,"For “New supervisor account can't see the team leaderboard”, what did you expect and what did you observe in one specific example?",359.7
+holdout,Reminder messages go out at 3 AM instead of business hours,configuration,configuration,0.85,,513.9
+holdout,The calling window seems to be set wrong for the Pune branch,configuration,configuration,0.59,"When does calling fail, and what does the dialer display?",673.5
+holdout,API key for the SMS gateway expired,configuration,configuration,0.85,"For “API key for the SMS gateway expired”, what did you expect and what did you observe in one specific example?",390.8
+holdout,Our agents lost access to the recordings folder after the role change,configuration,configuration,0.85,"For “Our agents lost access to the recordings folder after the role change”, what did you expect and what did you observe in one specific example?",660.1
+holdout,Daily limit on outbound calls is too low for the campaign,configuration,configuration,0.85,"When does calling fail, and what does the dialer display?",619.1
+holdout,Managers want a way to download monthly collection reports as PDF,feature,feature,0.85,"How do you measure “Managers want a way to download monthly collection reports as PDF” today, and what result would count as success?",630.1
+holdout,Could we get a WhatsApp template builder?,feature,feature,0.85,"Who experiences the problem behind “Could we get a WhatsApp template builder?”, and during which task?",426.8
+holdout,It would be great to have an auto-dialer for broken promises,feature,bug,0.4,"When does calling fail, and what does the dialer display?",607.1
+holdout,Please create a screen to assign accounts to agents in bulk,feature,feature,0.85,"How do you measure “Please create a screen to assign accounts to agents in bulk” today, and what result would count as success?",608.3
+holdout,We would like customers to pay through a link in the message,feature,feature,0.85,"How do you measure “We would like customers to pay through a link in the message” today, and what result would count as success?",624.3
+holdout,Need a dashboard for legal escalations,feature,feature,0.85,"Who experiences the problem behind “Need a dashboard for legal escalations”, and during which task?",410.2
+holdout,"The reports page takes too long to load, can it be quicker?",enhancement,enhancement,0.85,"Who experiences the problem behind “The reports page takes too long to load, can it be quicker?”, and during which task?",640.3
+holdout,Make the customer search accept partial phone numbers,enhancement,enhancement,0.85,"How do you measure “Make the customer search accept partial phone numbers” today, and what result would count as success?",543.3
+holdout,Agents want the call notes box to be bigger,enhancement,enhancement,0.55,"How do you measure “Agents want the call notes box to be bigger” today, and what result would count as success?",456.4
+holdout,Show the payment date next to the amount in the existing ledger view,enhancement,enhancement,0.85,"Who experiences the problem behind “Show the payment date next to the amount in the existing ledger view”, and during which task?",638.4
+holdout,Improve agent productivity on the follow-up queue,enhancement,enhancement,0.85,"How do you measure “Improve agent productivity on the follow-up queue” today, and what result would count as success?",360.8
+holdout,The existing filter should also let us pick multiple branches,enhancement,enhancement,0.85,"Who experiences the problem behind “The existing filter should also let us pick multiple branches”, and during which task?",637.2
+holdout,This is the same dashboard total problem Ravi raised last week,duplicate,duplicate,0.85,"Which earlier case or ticket does this repeat, and has anything changed since?",639.9
+holdout,Already reported: WhatsApp messages not delivered,duplicate,duplicate,0.85,"Which earlier case or ticket does this repeat, and has anything changed since?",504.2
+holdout,Another ticket for the dialer slowness we logged on Monday,duplicate,duplicate,0.62,"Which earlier case or ticket does this repeat, and has anything changed since?",630.3
+holdout,Same as ticket 431,duplicate,duplicate,0.85,,243.0
+holdout,I think someone already asked for the PDF download,duplicate,duplicate,0.67,"Which earlier case or ticket does this repeat, and has anything changed since?",529.9
+holdout,Raising again the export error from case 88,duplicate,duplicate,0.49,,438.3

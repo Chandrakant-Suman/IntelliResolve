@@ -35,3 +35,19 @@ def test_categories():
         local(t).category
         for t in ["duplicate", "improve", "permission", "add", "broken"]
     } == {"duplicate", "enhancement", "configuration", "feature", "bug"}
+
+
+def test_offline_explanations():
+    d = local("Search fails with error 500")
+    assert d.category == "bug" and "fail" in d.reason and d.confidence > 0.5
+    claim = local("Same issue as the export problem")
+    assert claim.category == "duplicate" and claim.question and claim.assumptions
+    ai = local("We need AI to improve agent productivity")
+    assert ai.question and any("proposed solution" in a for a in ai.assumptions)
+    assert local("nothing recognisable here").confidence == 0.3
+
+
+def test_latest_evidence_outweighs_first_claim():
+    assert local("Add a filter").category == "feature"
+    revised = local("Add a filter\nActually the existing filter crashes")
+    assert revised.category == "bug" and "feature" in revised.alternatives

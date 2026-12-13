@@ -9,7 +9,7 @@
 6. **What prevents loops?** A repeated question or the configured clarification limit leads to escalation.
 7. **How are outputs validated?** Decision constrains categories, scores, fields and tool choices using Pydantic.
 8. **Why retain earlier classifications?** A reviewer can compare the initial bug hypothesis to the later dialer finding.
-9. **Is confidence calibrated?** No. Offline 0.45 is illustrative and the model estimate is uncalibrated.
+9. **Is confidence calibrated?** No. Offline confidence is 0.4 plus 0.45 times the score margin between the top two categories (0.3 with no cue). It ranks certainty but is not a probability. The model estimate is also uncalibrated.
 10. **How does the service recover from model failure?** It saves a deferred state and allows the owner to try again.
 
 ## Engineering and product
@@ -19,7 +19,7 @@
 14. **What changes on disk?** A temporary directory holds strategy files, a database and service log.
 15. **What invalidates a candidate?** An API mismatch or failed trusted example prevents success.
 16. **Why does the report escalate?** Neither strategy correctly handles reversed payments across all tests.
-17. **Can it change calling policy?** No. The tool only reads a synthetic response for hour 19.
+17. **Can it change calling policy?** No. The tool reads the hour from the claim ("after 7 PM" → 19:00), calls the read-only sandbox endpoint for that hour and compares the configured cutoff with policy. A claim at 18:00 is not reproduced and stays an unconfirmed bug.
 18. **How does a PRD start?** The service records the original claim and notes, accepting only quoted model field values.
 19. **How are contradictory statements handled?** Different values for a field block approval pending explicit resolution.
 20. **How do tickets stay unique?** The approved document reference is the storage key.
@@ -54,3 +54,9 @@
 
 ## Live modification
 Add a new clarification condition in app/agent.py inside local. First write a failing regression in tests/test_agent.py for a novel request with a missing unit. Verify the next turn supplies that unit and stops repeating the question. Run python -m pytest tests/test_agent.py -q, then the full suite and evaluation. Explain any changed confusion-matrix cells and show a fresh conversation.
+
+## Offline triage and new probes
+45. **How does offline classification work now?** app/rules.py scores weighted cue phrases per category, counts the latest message twice and returns the matched cues as the explanation. The top two scores give the confidence margin.
+46. **How do you know it is not overfitted?** Partly, I do not. A held-out set was written before the revision and scored once (9/30 before, 29/30 after). But the same author wrote both the cases and the cues, so the report labels the figure optimistic. Unseen statements during the interview are the honest test.
+47. **Show an incorrect response.** "It would be great to have an auto-dialer for broken promises" is classified as a bug because "broken" is a failure cue. The low margin shows in the confidence, the alternatives list includes feature, and a human can correct it through feedback.
+48. **What does the WhatsApp probe show?** A delivery complaint starts as a bug. The sandbox reports 2 queued messages and a missing template_id, so the label is revised to configuration and an admin change is recommended. The agent never edits configuration.

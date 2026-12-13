@@ -8,7 +8,7 @@ The [source repository](https://github.com/Chandrakant-Suman/IntelliResolve) con
 - Offline workflow and labeled inference fallback, with provider responses substituted in tests.
 - Five assignment scenarios with synthetic inputs. Sign-in and the collection conversation were also exercised through Streamlit.
 - Authenticated actions, persistent records, local ticket creation, strategy tests, rollback by disposal, escalation and requester confirmation.
-- Deterministic regression and evaluation outputs. The offline classifier remains a weak baseline.
+- Deterministic regression and evaluation outputs. The offline classifier was revised with explainable weighted cues. Its accuracy figures are optimistic.
 
 ## Manual and external actions
 1. Provision synthetic accounts using the README. Rehearse the [script](DEMO_SCRIPT.md) and record the real walkthrough. No recording is supplied.

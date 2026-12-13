@@ -1,5 +1,7 @@
 import difflib
 import inspect
+import json
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -11,9 +13,20 @@ from fastapi.testclient import TestClient
 from app.agent import save, stamp
 from app.events import event
 from app.github import BASELINE, SANDBOX
-from sandbox.service import service, total
+from sandbox.service import dispatch, service, total
 
-TOOLS = {"collections": "paid", "report": "all", "dialer": None}
+TOOLS = {"collections": "paid", "report": "all", "dialer": None, "whatsapp": None}
+SANDBOX_DIR = Path(__file__).resolve().parent.parent / "sandbox"
+
+
+def reported_hour(text: str, default: int = 19) -> int:
+    """Read the blocked hour from claims such as "after 7 PM" or "at 19:30"."""
+    match = re.search(r"\b(\d{1,2})(?::\d{2})?\s*(am|pm)\b", text, re.IGNORECASE)
+    if match:
+        hour = int(match[1]) % 12
+        return hour + 12 if match[2].lower() == "pm" else hour
+    match = re.search(r"\b([01]?\d|2[0-3]):[0-5]\d\b", text)
+    return int(match[1]) if match else default
 
 
 def inspect_case(db, state, cfg, *, cutoff=19, policy=19):
@@ -28,22 +41,45 @@ def inspect_case(db, state, cfg, *, cutoff=19, policy=19):
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "fixture.sqlite"
         log = Path(tmp) / "service.log"
+        hour = reported_hour(state.get("summary") or state["original"])
+        endpoint = {"dialer": f"/calls/{hour}", "whatsapp": "/deliveries"}
         with TestClient(service(path, log, cutoff, policy)) as client:
-            result = (
-                client.get("/calls/19" if tool == "dialer" else "/totals")
-                .raise_for_status()
-                .json()
-            )
+            result = client.get(endpoint.get(tool, "/totals")).raise_for_status().json()
+        source = {"dialer": service, "whatsapp": dispatch}.get(tool, total)
         evidence = {
             "scope": "Synthetic reproduction only",
             "repository": SANDBOX,
             "fixture_revision": BASELINE,
             "api": result,
             "log": log.read_text(),
-            "source": inspect.getsource(total if tool != "dialer" else service),
+            "source": inspect.getsource(source),
         }
         target = "review"
-        if tool == "dialer":
+        if tool == "whatsapp":
+            settings = json.loads((SANDBOX_DIR / "whatsapp.json").read_text())
+            with closing(sqlite3.connect(path)) as dbfile:
+                rows = dbfile.execute("SELECT * FROM delivery").fetchall()
+            evidence.update(rows=rows, configuration=settings)
+            if result["queued"] and not result["template_configured"]:
+                category = "configuration"
+                reason = (
+                    f"WhatsApp template_id is not configured, so {result['queued']} "
+                    "queued messages are never dispatched"
+                )
+                evidence["recommendation"] = (
+                    "An admin must set the approved template ID. "
+                    "The agent does not change configuration."
+                )
+            else:
+                category = state["decision"]["category"]
+                reason = "Delivery failure not reproduced in the sandbox"
+            state["decision"].update(category=category, reason=reason)
+            state["history"].append(
+                {**state["decision"], "at": stamp(), "source": "sandbox configuration"}
+            )
+            evidence["finding"] = reason
+        elif tool == "dialer":
+            evidence["hour"] = hour
             category = (
                 "configuration"
                 if result["cutoff"] != result["policy"] or not result["allowed"]
@@ -53,9 +89,9 @@ def inspect_case(db, state, cfg, *, cutoff=19, policy=19):
                 "Configured cutoff differs from policy"
                 if cutoff != policy
                 else (
-                    "Intentional policy restriction"
+                    f"Intentional policy restriction: calls stop at {policy}:00"
                     if not result["allowed"]
-                    else "Reported denial not reproduced"
+                    else f"Reported denial not reproduced at {hour}:00"
                 )
             )
             state["decision"].update(category=category, reason=reason)

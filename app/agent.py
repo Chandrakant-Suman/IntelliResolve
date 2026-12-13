@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.events import event
 from app.knowledge import duplicate_candidates, retrieve
 from app.providers import Providers, Unavailable
+from app.rules import classify
 from app.store import Store
 
 Category = Literal["bug", "feature", "enhancement", "configuration", "duplicate"]
@@ -23,36 +24,52 @@ class Decision(BaseModel, extra="forbid"):
     assumptions: list[str] = []
     missing: list[str] = []
     alternatives: list[Category] = []
-    tool: Literal["none", "collections", "dialer", "report"] = "none"
+    tool: Literal["none", "collections", "dialer", "report", "whatsapp"] = "none"
     proposed_fields: dict[str, str] = Field(default_factory=dict, max_length=13)
 
 
+USERS = {
+    "agent",
+    "agents",
+    "manager",
+    "managers",
+    "supervisor",
+    "supervisors",
+    "operator",
+    "operators",
+    "team",
+    "customer",
+    "customers",
+    "users",
+    "staff",
+}
+# Most specific first: a "collection report" concerns the report export.
+TOOLS = [
+    ("report", "report reports"),
+    ("whatsapp", "whatsapp message messages reminder reminders template"),
+    ("dialer", "dialer call calls calling"),
+    ("collections", "collection collections dashboard ledger"),
+]
+
+
 def local(text: str) -> Decision:
+    """Offline triage from weighted cues; see app/rules.py."""
     words = set(re.findall(r"[a-z0-9]+", text.lower()))
-    category = "bug"
-    for label, terms in [
-        ("enhancement", "improve faster enhance productivity better"),
-        ("feature", "add need new want introduce"),
-        ("configuration", "setting permission disabled configured"),
-        ("duplicate", "duplicate repeated"),
-        ("bug", "incorrect wrong broken fails failing error cannot mismatch blocked"),
-    ]:
-        if words.intersection(terms.split()):
-            category = label
+    category, confidence, cues, alternatives = classify(text)
     tool = "none"
-    for name, terms in [
-        ("collections", "collection collections dashboard"),
-        ("dialer", "dialer call calls calling"),
-        ("report", "report reports"),
-    ]:
+    for name, terms in TOOLS:
         if words.intersection(terms.split()):
             tool = name
+            break
     subject = text.splitlines()[0][:70]
+    assumptions = []
     question = ""
     if category in ("feature", "enhancement"):
-        if not words.intersection(
-            {"agents", "managers", "operators", "team", "customers", "users"}
-        ):
+        if words.intersection({"ai", "ml", "chatbot", "automation"}):
+            assumptions.append(
+                "The requested technology is a proposed solution, not a validated need."
+            )
+        if not words.intersection(USERS):
             question = f"Who experiences the problem behind “{subject}”, and during which task?"
         elif not re.search(r"\d", text):
             question = f"How do you measure “{subject}” today, and what result would count as success?"
@@ -60,16 +77,23 @@ def local(text: str) -> Decision:
             {"because", "manual", "delay", "takes", "spend", "currently"}
         ):
             question = "Which step causes the delay today, and could a simpler workflow address it?"
+    elif category == "duplicate":
+        assumptions.append("Duplicate is the requester's claim until compared.")
+        if not re.search(r"\d", text):
+            question = "Which earlier case or ticket does this repeat, and has anything changed since?"
     elif tool == "dialer" and not re.search(r"\d", text):
         question = "When does calling fail, and what does the dialer display?"
     elif tool != "dialer" and not re.search(r"\d", text):
         question = f"For “{subject}”, what did you expect and what did you observe in one specific example?"
+    evidence = ", ".join(f"“{c}”" for c in cues[:4]) or "no recognised cue"
     return Decision(
         category=category,
-        confidence=0.45,
-        reason=f"Offline text cues suggest {category}. Verify against evidence.",
+        confidence=confidence,
+        reason=f"Offline cues {evidence} suggest {category}. Verify against evidence.",
         question=question,
+        assumptions=assumptions,
         missing=[question] if question else [],
+        alternatives=alternatives,
         tool=tool,
     )
 

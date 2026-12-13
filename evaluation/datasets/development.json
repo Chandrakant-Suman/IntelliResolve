@@ -1,0 +1,40 @@
+{
+  "note": "Original 25 synthetic cases from Module 7. Used while revising the rule-based classifier on 13 December 2026, so results on this set are optimistic.",
+  "cases": {
+    "bug": [
+      "Orders disappear on refresh",
+      "Search fails intermittently",
+      "Blank chart after login",
+      "Payment mismatch",
+      "We need to fix the crash"
+    ],
+    "configuration": [
+      "Permission denied for supervisors",
+      "Notifications disabled",
+      "Timezone setting incorrect",
+      "Team cannot access billing",
+      "Quota exhausted"
+    ],
+    "feature": [
+      "Add spreadsheet export",
+      "We need batch invitations",
+      "Introduce bulk uploads",
+      "Can you build a weekly digest?",
+      "Support QR receipts"
+    ],
+    "enhancement": [
+      "Improve sorting",
+      "Make filters faster",
+      "Enhance our reports",
+      "Reduce search latency",
+      "Simplify checkout"
+    ],
+    "duplicate": [
+      "Duplicate of payroll outage",
+      "Repeated invoice request",
+      "Same issue as yesterday",
+      "Duplicate error report",
+      "Already tracked in case 12"
+    ]
+  }
+}

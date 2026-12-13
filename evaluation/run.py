@@ -1,3 +1,5 @@
+"""Score the offline classifier on the development and held-out datasets."""
+
 import csv
 import json
 import statistics
@@ -6,93 +8,77 @@ from time import perf_counter_ns
 
 from app.agent import local
 
-CASES = {
-    "bug": [
-        "Orders disappear on refresh",
-        "Search fails intermittently",
-        "Blank chart after login",
-        "Payment mismatch",
-        "We need to fix the crash",
-    ],
-    "configuration": [
-        "Permission denied for supervisors",
-        "Notifications disabled",
-        "Timezone setting incorrect",
-        "Team cannot access billing",
-        "Quota exhausted",
-    ],
-    "feature": [
-        "Add spreadsheet export",
-        "We need batch invitations",
-        "Introduce bulk uploads",
-        "Can you build a weekly digest?",
-        "Support QR receipts",
-    ],
-    "enhancement": [
-        "Improve sorting",
-        "Make filters faster",
-        "Enhance our reports",
-        "Reduce search latency",
-        "Simplify checkout",
-    ],
-    "duplicate": [
-        "Duplicate of payroll outage",
-        "Repeated invoice request",
-        "Same issue as yesterday",
-        "Duplicate error report",
-        "Already tracked in case 12",
-    ],
-}
+BASE = Path(__file__).parent
+LABELS = ["bug", "configuration", "feature", "enhancement", "duplicate"]
 
 
-def run():
-    labels = list(CASES)
-    matrix = {k: dict.fromkeys(labels, 0) for k in labels}
+def load(name: str) -> dict[str, list[str]]:
+    data = json.loads((BASE / "datasets" / f"{name}.json").read_text(encoding="utf8"))
+    return data["cases"]
+
+
+def evaluate(cases: dict[str, list[str]], dataset: str):
+    matrix = {k: dict.fromkeys(LABELS, 0) for k in LABELS}
     rows = []
-    for label, examples in CASES.items():
+    for label, examples in cases.items():
         for text in examples:
             start = perf_counter_ns()
             d = local(text)
             rows.append(
                 {
+                    "dataset": dataset,
                     "text": text,
                     "expected": label,
                     "actual": d.category,
+                    "confidence": d.confidence,
                     "question": d.question,
                     "microseconds": (perf_counter_ns() - start) / 1000,
                 }
             )
             matrix[label][d.category] += 1
     metrics = {}
-    for k in labels:
+    for k in LABELS:
         tp = matrix[k][k]
         predicted = sum(row[k] for row in matrix.values())
         actual = sum(matrix[k].values())
         metrics[k] = {
             "precision": tp / max(predicted, 1),
-            "recall": tp / actual,
-            "f1": 2 * tp / (actual + predicted),
+            "recall": tp / max(actual, 1),
+            "f1": 2 * tp / max(actual + predicted, 1),
         }
     times = sorted(r["microseconds"] for r in rows)
     return {
-        "mode": "offline rules",
         "n": len(rows),
-        "accuracy": sum(matrix[k][k] for k in labels) / len(rows),
+        "accuracy": sum(matrix[k][k] for k in LABELS) / len(rows),
         "macro_f1": statistics.mean(m["f1"] for m in metrics.values()),
         "metrics": metrics,
         "matrix": matrix,
         "median_us": statistics.median(times),
-        "mean_us": statistics.mean(times),
-        "p95_us": times[-2],
+        "p95_us": times[max(0, round(0.95 * len(times)) - 1)],
     }, rows
+
+
+def run():
+    summary = {"mode": "offline rules"}
+    rows = []
+    for dataset in ("development", "holdout"):
+        summary[dataset], found = evaluate(load(dataset), dataset)
+        rows += found
+    return summary, rows
 
 
 if __name__ == "__main__":
     summary, rows = run()
-    base = Path(__file__).parent
-    (base / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
-    with (base / "traces.csv").open("w", newline="", encoding="utf8") as handle:
+    (BASE / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
+    with (BASE / "traces.csv").open("w", newline="", encoding="utf8") as handle:
         out = csv.DictWriter(handle, fieldnames=rows[0], lineterminator="\n")
         out.writeheader()
         out.writerows(rows)
-    print(summary)
+    for dataset in ("development", "holdout"):
+        result = summary[dataset]
+        print(
+            dataset,
+            result["n"],
+            round(result["accuracy"], 3),
+            round(result["macro_f1"], 3),
+        )

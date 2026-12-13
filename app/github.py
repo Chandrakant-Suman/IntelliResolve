@@ -10,7 +10,7 @@ from app.events import event
 
 SANDBOX = "Chandrakant-Suman/IntelliResolve-Sandbox"
 SANDBOX_ID = 1494332219
-BASELINE = "6eda4ba46bb7e5a51b4075519fd8f4ac2d630a83"  # pragma: allowlist secret - public sandbox commit
+BASELINE = "436ebfeef9f8adfb3596dd38e272bd8ca0a94aed"  # pragma: allowlist secret - public sandbox commit
 
 
 def target(cfg):

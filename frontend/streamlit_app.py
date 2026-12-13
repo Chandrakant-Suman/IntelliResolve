@@ -143,31 +143,38 @@ with quality:
         st.divider()
     path = Path(__file__).resolve().parents[1] / "evaluation" / "results.json"
     if path.exists():
-        report = json.loads(path.read_text())
+        full = json.loads(path.read_text())
         st.subheader("Classification quality")
-        st.caption("Offline evaluation · Synthetic requests")
-        for col, (label, value) in zip(
-            st.columns(3),
-            [
-                ("Examples", report["n"]),
-                ("Accuracy", f"{report['accuracy']:.0%}"),
-                ("Macro F1", f"{report['macro_f1']:.3f}"),
-            ],
-            strict=True,
-        ):
-            col.metric(label, value)
+        st.caption(
+            "Offline rules · Synthetic requests · The development set was used for "
+            "tuning and the held-out set was written by the same author, so both "
+            "overstate accuracy on unseen requests."
+        )
+        for dataset in ("development", "holdout"):
+            report = full[dataset]
+            st.markdown(f"**{dataset.title()} set**")
+            for col, (label, value) in zip(
+                st.columns(3),
+                [
+                    ("Examples", report["n"]),
+                    ("Accuracy", f"{report['accuracy']:.0%}"),
+                    ("Macro F1", f"{report['macro_f1']:.3f}"),
+                ],
+                strict=True,
+            ):
+                col.metric(label, value)
         st.dataframe(
             [
                 {
                     "Category": key.title(),
                     **{k.title(): round(v, 3) for k, v in row.items()},
                 }
-                for key, row in report["metrics"].items()
+                for key, row in full["holdout"]["metrics"].items()
             ],
             hide_index=True,
         )
         with st.expander("Full evaluation report"):
-            st.json(report)
+            st.json(full)
     else:
         st.info("No evaluation report on this host.")
 with knowledge:
