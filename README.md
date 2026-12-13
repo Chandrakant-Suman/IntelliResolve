@@ -39,6 +39,8 @@ $env:SANDBOX_MODE = "fixture"
 & $python -m uvicorn app.main:app
 ```
 
+To change a password later, run `& $python -m app.security NAME --reset`. It asks for the new password twice with hidden typing. Only the Argon2 hash is stored, and the reset is not written to the audit trail or logs. Sessions already open stay valid until they expire after an hour; restart the API to sign everyone out at once.
+
 Check [readiness](http://127.0.0.1:8000/ready). In a second PowerShell terminal start the [workspace](http://localhost:8501).
 
 ```powershell

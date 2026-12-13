@@ -1,5 +1,8 @@
 # Changes
 
+## Private password reset
+Added python -m app.security NAME --reset, which reads a new password twice with hidden typing and stores only its Argon2 hash. Added an end-to-end permission matrix test for every role.
+
 ## Generated code fixes
 Replaced predefined strategy values with generated code. The sandbox has real defective functions and trusted acceptance cases. A model, or an offline syntax-tree search, writes replacement functions. After approval each one passes a static check and runs in a restricted separate process with bounded, failure-driven retries. Undocumented business rules lead to escalation with a question. Draft PRs carry the patched sandbox/ledger.py. IntelliResolve-Sandbox is pinned at 0a89a6a.
 

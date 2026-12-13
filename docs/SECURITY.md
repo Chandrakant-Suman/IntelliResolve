@@ -1,5 +1,5 @@
 # Access and boundaries
-Run one local worker. Provision accounts with python -m app.security NAME ROLE. Each session expires after one hour or on restart. Passwords use Argon2. The API rechecks role and ownership. Requesters only see their cases. Other roles are trusted staff with organization-wide read access.
+Run one local worker. Provision accounts with python -m app.security NAME ROLE and change a password with python -m app.security NAME --reset (hidden, typed twice). A reset stores only the new Argon2 hash and is deliberately not audited or logged, at the owner's request, so it leaves no record of who changed a password; run it only on a machine you control. Each session expires after one hour or on restart. Passwords use Argon2. The API rechecks role and ownership. Requesters only see their cases. Other roles are trusted staff with organization-wide read access.
 
 | Role | Authority |
 |---|---|
