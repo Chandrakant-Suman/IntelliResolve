@@ -1,6 +1,7 @@
 from app.agent import Decision, turn
 from app.config import Settings
 from app.engineering import inspect_case
+from app.product import Draft, DraftItem, latest
 from app.providers import Providers, Unavailable
 from app.store import Store
 
@@ -44,16 +45,38 @@ def test_quote_validation(tmp_path, monkeypatch):
     )
     db = Store(cfg)
 
-    def propose(*args):
-        return Decision(
-            category="enhancement",
-            confidence=0.6,
-            reason="User asks for faster lookup",
-            proposed_fields={"Users": "agents", "Measure": "99%", "unused": "unused"},
+    def generate(self, prompt, schema):
+        if schema is Decision:
+            return Decision(
+                category="enhancement",
+                confidence=0.6,
+                reason="User asks for faster lookup",
+            )
+        return Draft(
+            items=[
+                # Quoted from the requester, so it may be recorded as stated.
+                DraftItem(
+                    section="Objectives",
+                    text="Find notes faster",
+                    basis="stated",
+                    quote="find notes faster",
+                ),
+                # Unsupported "fact": no quote, so it must become a proposal.
+                DraftItem(
+                    section="Success metrics", text="99% adoption", basis="stated"
+                ),
+                DraftItem(section="Unknown section", text="ignored", basis="proposed"),
+            ]
         )
 
-    monkeypatch.setattr(Providers, "generate", propose)
+    monkeypatch.setattr(Providers, "generate", generate)
     s = turn(db, cfg, "tester", "Help agents find notes faster")
-    fields = db.find("prds", parent=s["id"])[0]["fields"]
-    assert fields["Users"] == "agents"
-    assert "Measure" not in fields and "unused" not in fields
+    doc = latest(db, s)
+    assert doc["mode"] == "model"
+    metrics = {i["text"]: i["basis"] for i in doc["sections"]["Success metrics"]}
+    assert metrics["99% adoption"] == "proposed"
+    objectives = {i["text"]: i["basis"] for i in doc["sections"]["Objectives"]}
+    assert objectives["Find notes faster"] == "stated"
+    assert all(
+        i["text"] != "ignored" for entries in doc["sections"].values() for i in entries
+    )

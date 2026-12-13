@@ -6,20 +6,10 @@ Use synthetic data only. Before opening OBS Studio, follow the README, enable fi
 Say “The dashboard and ledger disagree. I'll show what the agent can actually verify.” Submit “The collection dashboard is showing incorrect numbers.” Follow with “I expected 150 but saw 250.” Open Investigation. Compare T1 repeated twice, T2 paid and T3 pending. Point out that this is a reproduction in a synthetic service. As approver select the case and approve sandbox testing. Inspect the API return of 150 and validation results. Export the diff. This proposal is local.
 
 ## 1:30–3:15 • Challenge the proposed solution
-Submit “We need AI to improve agent productivity.” Answer “Agents currently spend 10 minutes writing notes. Our target is 5 minutes.” In Requirements show the discovery notes. Explain that these numbers come from the example requester. Record the following as individual fields.
-
-| Field | Stakeholder input |
-|---|---|
-| Users | Support agents |
-| Current workflow | Write notes manually after each call |
-| Outcome | Reduce time spent on notes without losing accuracy |
-| Measure | Median note time from 10 to 5 minutes in a pilot |
-| Requirement | Offer editable private notes |
-| Acceptance | Agents can review and edit a note before saving it |
-| Alternatives | Compare a reusable template with automated drafting |
+Submit “We need AI to improve agent productivity.” The agent asks how productivity is measured. Answer in your own words, for example “Agents currently spend 10 minutes writing notes after each call. We want that down to 5 minutes.” Open Requirements. Point out that the agent drafted every section itself: stated items quote the requester by name, everything else is marked as an agent proposal. Show that “AI” appears as the requested solution under Alternatives, next to cheaper options, and that the open questions ask whether the technology is necessary. Show the derived metric “from 10 to 5 minutes” and its Given/When/Then criterion, both built only from the stated numbers.
 
 ## 3:15–4:15 • Preserve disagreement
-As PM record a second Requirement, “Make notes public by default”. Show both versions, the conflict and the blocked approval. As PM resolve Requirement to “Private by default, share only after confirmation”. As an independent approver refresh, enter a reason and approve the current version. Show the local ticket and export the brief.
+Signed in as PM, type “Notes must stay private to the agent by default.” and choose Add to requirements. Signed in as a second stakeholder, type “Notes must be public to the whole team by default.” Show the Blocked decisions section quoting both people and the disabled approval. As PM type “Private by default; an agent can share a note after confirming.” and choose Record as resolution. As an independent approver, write a review comment and approve the current version. Show the Resolved decisions section, the agreed items, the generated ticket and the Markdown export.
 
 ## 4:15–5:00 • Revise a classification
 Submit “The system is not allowing agents to call customers after 7 PM. Please fix this.” Compare History with Investigation. The provisional bug changes after the API reports a cutoff that agrees with policy. No policy is edited.

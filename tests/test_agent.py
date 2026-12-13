@@ -24,8 +24,12 @@ def test_revision(setup_case):
 
 def test_bound(setup_case):
     db, cfg = setup_case
-    s = turn(db, cfg, "a", "Improve search")
+    s = turn(db, cfg, "a", "Something is broken")
     assert turn(db, cfg, "a", "unsure", s["id"])["status"] == "escalated"
+    # A product request drafts with explicit unknowns instead of asking forever.
+    s = turn(db, cfg, "a", "Improve search")
+    s = turn(db, cfg, "a", "unsure", s["id"])
+    assert s["status"] == "draft" and "Users" in s["missing"]
     with pytest.raises(ValueError):
         Decision(category="bug", tool="shell", confidence=0.2, reason="invalid")
 

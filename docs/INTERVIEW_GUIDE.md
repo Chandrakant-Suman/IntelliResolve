@@ -20,8 +20,8 @@
 15. **What invalidates a candidate?** An API mismatch or failed trusted example prevents success.
 16. **Why does the report escalate?** Neither strategy correctly handles reversed payments across all tests.
 17. **Can it change calling policy?** No. The tool reads the hour from the claim ("after 7 PM" → 19:00), calls the read-only sandbox endpoint for that hour and compares the configured cutoff with policy. A claim at 18:00 is not reproduced and stays an unconfirmed bug.
-18. **How does a PRD start?** The service records the original claim and notes, accepting only quoted model field values.
-19. **How are contradictory statements handled?** Different values for a field block approval pending explicit resolution.
+18. **How does a PRD start?** Once the users, workflow or goal are known (or questions run out), app/product.py drafts every section from the conversation. Sentences are quoted verbatim as stated items with the author. Stories, Given/When/Then criteria, derived metrics, alternatives, risks, edge cases and open questions are agent proposals until an approver accepts the version. A model may add items, but any stated item without an exact quote is downgraded to a proposal.
+19. **How are contradictory statements handled?** A statement that contradicts another person's stated or agreed item in the same section opens a conflict. Both statements are kept, approval is blocked, and only a PM, approver or admin can record a free-text resolution. The resolution, both originals and who decided are kept in the next version.
 20. **How do tickets stay unique?** The approved document reference is the storage key.
 
 ## Knowledge and ownership
@@ -60,3 +60,5 @@ Add a new clarification condition in app/agent.py inside local. First write a fa
 46. **How do you know it is not overfitted?** Partly, I do not. A held-out set was written before the revision and scored once (9/30 before, 29/30 after). But the same author wrote both the cases and the cues, so the report labels the figure optimistic. Unseen statements during the interview are the honest test.
 47. **Show an incorrect response.** "It would be great to have an auto-dialer for broken promises" is classified as a bug because "broken" is a failure cue. The low margin shows in the confidence, the alternatives list includes feature, and a human can correct it through feedback.
 48. **What does the WhatsApp probe show?** A delivery complaint starts as a bug. The sandbox reports 2 queued messages and a missing template_id, so the label is revised to configuration and an admin change is recommended. The agent never edits configuration.
+49. **Why not let the model write the PRD directly?** It would mix facts with guesses. The service keeps the model's items, but anything presented as a fact must quote the speaker or it is downgraded to a proposal, and proposals only become agreed through an independent approver.
+50. **What happens after a PRD is approved and someone adds new information?** A new version is created, the case returns to pending approval and existing tickets are marked "needs re-approval". Agreed items remain unless someone contradicts them, which opens a conflict.

@@ -179,7 +179,7 @@ def turn(
                     "Ask one specific new question only if essential facts are missing. Challenge proposed solutions. Do not ask for facts already supplied. If no question is needed, set question to an empty string and missing to []. "
                     "Read-only tools: collections checks payment dashboard totals, report checks exported report totals, dialer checks calling restrictions. When actual and expected figures or a blocked call time are available, select the relevant tool immediately without further questions. Select none for unrelated requests. "
                     "Begin product discovery as soon as the user group, workflow and measurable goal are clear. Do not ask about optional implementation details first. "
-                    + " For product needs, include proposed_fields from the user's exact words only. Keys may include Users, Current workflow, Outcome, Measure, Requirement and Acceptance. Omit unknowns and do not presume AI is necessary. "
+                    + " Leave proposed_fields empty; a separate product step drafts requirements. Do not presume AI is necessary. "
                     + json.dumps(context),
                     Decision,
                 )
@@ -216,6 +216,15 @@ def turn(
         if state["error"]:
             return "deferred"
         d = state["decision"]
+        product = d["category"] in ("feature", "enhancement")
+        fresh = (
+            d["question"]
+            and d["question"] not in state["questions"]
+            and len(state["questions"]) < cfg.max_iterations
+        )
+        if product and (state.get("version") or not fresh):
+            # Draft with explicit unknowns instead of asking indefinitely.
+            return "discovery"
         if d["question"] or d["missing"]:
             return (
                 "gathering"
@@ -236,10 +245,18 @@ def turn(
             q = state["decision"]["question"]
             state["questions"].append(q)
             db.put("messages", uuid4().hex, {"actor": "assistant", "text": q}, case)
-        if target == "discovery" and not state.get("version"):
-            from app.product import initialize
+        if target == "discovery":
+            from app.product import brief_message, compose
 
-            initialize(db, state, claims)
+            statement = claims[-1] if state.get("version") else "\n".join(claims)
+            compose(db, state, cfg, actor, statement)
+            db.put(
+                "messages",
+                uuid4().hex,
+                {"actor": "assistant", "text": brief_message(db, state)},
+                case,
+            )
+            return state
         save(db, state, target, actor)
         return state
 

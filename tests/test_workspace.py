@@ -53,6 +53,19 @@ def test_workspace(tmp_path, monkeypatch):
             ui.chat_input[0].set_value("250 instead of 150").run()
             assert not ui.exception and not ui.error
             assert api.state.store.find("workflows")[0]["status"] == "awaiting approval"
+            # A free-form product request produces a rendered PRD and a text box.
+            new = next(b for b in ui.button if b.label == "New request")
+            new.click().run()
+            ui.chat_input[0].set_value("We need AI to improve agent productivity").run()
+            ui.chat_input[0].set_value(
+                "Agents currently spend 10 minutes on notes. Target 5 minutes."
+            ).run()
+            assert not ui.exception and not ui.error
+            rendered = " ".join(m.value for m in ui.markdown)
+            assert "Product requirements" in rendered and "agent proposal" in rendered
+            labels = [b.label for b in ui.button]
+            assert "Add to requirements" in labels
+            assert not any(s.label == "Requirement field" for s in ui.selectbox)
         finally:
             server.should_exit = True
             thread.join(5)

@@ -48,7 +48,7 @@ flowchart LR
 
 ## Runtime boundaries
 
-FastAPI owns storage and credentials. Streamlit submits authenticated actions and displays scoped records. A conversation and its workflow share an ID. Records use a kind and key with a parent lookup index. A workflow snapshot carries the current decision while messages, briefs, evidence and audit records retain history. A process-local lock serializes mutations. Multiple workers would require distributed coordination and shared sessions.
+FastAPI owns storage and credentials. Streamlit submits authenticated actions and displays scoped records. A conversation and its workflow share an ID. Records use a kind and key with a parent lookup index. A workflow snapshot carries the current decision while messages, PRD versions, evidence and audit records retain history. Each PRD version stores sections of items labelled stated (verbatim, with author), proposed (agent) or agreed (approved or resolved), plus open and resolved conflicts. A process-local lock serializes mutations. Multiple workers would require distributed coordination and shared sessions.
 
 The LangGraph decision node accepts validated model output or explicit offline rules. A second node saves a question, prepares discovery notes, defers unavailable inference or routes to an approved read tool. The application stops at review boundaries. Independent actions check roles, current state and the relevant reference. Tool inputs never select filesystem paths or executable commands.
 

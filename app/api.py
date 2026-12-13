@@ -14,7 +14,7 @@ from app.events import event
 from app.github import publish_review, sync_publications, target
 from app.knowledge import publish
 from app.ownership import follow, reminders
-from app.product import FIELDS, approve, draft, markdown
+from app.product import PRODUCT_STATES, approve, compose, markdown
 from app.security import Login, hasher
 
 router = APIRouter()
@@ -22,7 +22,7 @@ lock = RLock()
 permissions = {
     "issue": set(),
     "pull": set(),
-    "edit": {"pm", "approver", "requester"},
+    "statement": {"pm", "approver", "requester", "engineer"},
     "resolve": {"pm", "approver"},
     "approve": {"approver"},
     "reject": {"approver"},
@@ -132,7 +132,6 @@ def workspace(request: Request, user=auth):
         "name": name,
         "role": role,
         "cases": cases,
-        "fields": FIELDS,
         "knowledge": db.find("knowledge", parent="shared"),
         "sandbox": request.app.state.cfg.sandbox_mode,
         "destination": target(request.app.state.cfg) if role == "admin" else "",
@@ -186,6 +185,7 @@ def execute(request: Request, command: Action, user=auth):
                         "discovery",
                         "reopened",
                         "classified",
+                        *PRODUCT_STATES,
                     }:
                         raise PermissionError()
                 return turn(db, cfg, name, command.text, command.case, inspect_case)
@@ -225,11 +225,15 @@ def execute(request: Request, command: Action, user=auth):
                         502,
                         "Check the sandbox repository for partial publication before retrying",
                     ) from exc
-            if a in {"edit", "resolve"}:
-                if s.get("version", "") != command.ref:
+            if a in {"statement", "resolve"}:
+                if (
+                    s.get("version", "") != command.ref
+                    or s["status"] not in PRODUCT_STATES
+                    or s["decision"]["category"] not in {"feature", "enhancement"}
+                ):
                     raise ValueError()
-                return draft(
-                    db, s, name, command.field, command.text, resolve=a == "resolve"
+                return compose(
+                    db, s, cfg, name, command.text, resolution=a == "resolve"
                 )
             if a in {"approve", "reject"}:
                 return approve(db, s, name, command.ref, command.text, a == "approve")

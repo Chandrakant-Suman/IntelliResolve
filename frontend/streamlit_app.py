@@ -265,7 +265,7 @@ with product:
             details["documents"][::-1],
             format_func=lambda doc: doc.splitlines()[0],
         )
-        st.text(document)
+        st.markdown(document)
         st.download_button("Export Markdown", document, file_name="brief.md")
         st.json(details["tickets"])
         if (
@@ -276,17 +276,22 @@ with product:
         ):
             act("issue", case, ref=ref, field=data["destination"])
     if s["status"] in ("discovery", "pending", "draft", "conflict", "in progress"):
-        st.write("Needs confirmation", s.get("missing", []))
-        field = st.selectbox("Requirement field", data["fields"])
-        value = st.text_area("Stakeholder statement or decision")
-        if role != "engineer" and st.button("Record statement"):
-            act("edit", case, ref=ref, field=field, text=value)
+        if s.get("missing"):
+            st.warning("A person still needs to state: " + ", ".join(s["missing"]))
+        st.caption(
+            "Write in your own words. The agent sorts each sentence into the "
+            "requirements, quotes it with your name, and flags contradictions "
+            "with other stakeholders instead of overwriting them."
+        )
+        value = st.text_area("Stakeholder input, decision or review comment")
+        if st.button("Add to requirements"):
+            act("statement", case, ref=ref, text=value)
         if (
             s["status"] == "conflict"
             and role in ("admin", "pm", "approver")
-            and st.button("Resolve selected conflict")
+            and st.button("Record as resolution of the open conflict")
         ):
-            act("resolve", case, ref=ref, field=field, text=value)
+            act("resolve", case, ref=ref, text=value)
         if (
             s["status"] == "pending"
             and role in ("admin", "approver")

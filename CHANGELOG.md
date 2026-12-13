@@ -1,5 +1,8 @@
 # Changes
 
+## Agent-drafted PRDs
+The agent now drafts and versions the full PRD from free-form statements by any role, separating stated, proposed and agreed items, detecting stakeholder contradictions, deriving metrics only from stated numbers and creating one ticket per requirement after independent approval. The field dropdown was removed from the Requirements tab.
+
 ## Offline triage and sandbox
 Replaced last-keyword-wins rules with weighted, explained cues (app/rules.py) and added a 30-case held-out evaluation set. Added a WhatsApp dispatch probe with an intentional missing template configuration, parsed the reported hour for the dialer probe, and pinned IntelliResolve-Sandbox 436ebfe.
 
