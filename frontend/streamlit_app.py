@@ -191,10 +191,11 @@ with knowledge:
 if not case:
     with chat:
         st.html(
-            '<div class="ir-empty"><h2>What can we help resolve?</h2><p>Describe an issue or a feature you need. Include what you expected and what happened.</p></div>'
+            '<div class="ir-empty"><h2>What can we help resolve?</h2><p>Type in the box at the bottom of the screen, in your own words. Include what you expected and what happened.</p></div>'
         )
-        if text := st.chat_input("Describe the problem or outcome you need"):
-            act("message", text=text)
+    # Outside the tab, Streamlit pins the box to the bottom of the screen.
+    if text := st.chat_input("Describe the problem or outcome you need"):
+        act("message", text=text)
     st.stop()
 s = cases[case]
 details = api("/cases/" + case)
@@ -211,24 +212,28 @@ with chat:
         d = s["decision"]
         st.write(d["category"], " · estimate", d["confidence"])
         st.text(d["reason"])
-    if (
-        s["owner"] == data["name"]
-        and s["status"]
-        in {
-            "gathering",
-            "review",
-            "deferred",
-            "escalated",
-            "discovery",
-            "reopened",
-            "classified",
-        }
-        and (reply := st.chat_input("Add context"))
-    ):
-        act("message", case, text=reply)
     if s.get("sources") or s.get("duplicates"):
         with st.expander("Related sources and possible duplicates"):
             st.json({k: s.get(k) for k in ("sources", "duplicates")})
+REPLY_STATES = {
+    "gathering",
+    "review",
+    "deferred",
+    "escalated",
+    "discovery",
+    "reopened",
+    "classified",
+    "draft",
+    "pending",
+    "conflict",
+    "in progress",
+}
+if s["owner"] == data["name"] and s["status"] in REPLY_STATES:
+    # Pinned to the bottom of the screen so the requester can always reply.
+    if reply := st.chat_input("Reply or add context in your own words"):
+        act("message", case, text=reply)
+elif s["owner"] == data["name"]:
+    st.caption(f"Replies are paused while this request is {s['status']}.")
 with eng:
     for index, e in enumerate(details["evidence"]):
         st.write(e["scope"])
