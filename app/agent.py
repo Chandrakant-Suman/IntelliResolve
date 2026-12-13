@@ -61,6 +61,8 @@ def local(text: str) -> Decision:
         if words.intersection(terms.split()):
             tool = name
             break
+    if category in ("feature", "enhancement"):
+        tool = "none"  # product requests go to discovery, not a sandbox probe
     subject = text.splitlines()[0][:70]
     assumptions = []
     question = ""

@@ -1,5 +1,8 @@
 # Changes
 
+## Agent transcripts
+Added scripts/agent_transcripts.py and docs/AGENT_TRANSCRIPTS.md, a transcript generated from actual runs of all five scenarios and unseen inputs, and a test that regenerates it. Product requests no longer report an investigation tool.
+
 ## Private password reset
 Added python -m app.security NAME --reset, which reads a new password twice with hidden typing and stores only its Argon2 hash. Added an end-to-end permission matrix test for every role.
 
