@@ -47,8 +47,17 @@ def api(path, body=None):
         st.stop()
 
 
+WORKING = {
+    "message": "The agent is reading your request, checking knowledge and deciding the next step. A live model can take up to 20 seconds…",
+    "test": "Generating and testing fixes in an isolated process…",
+    "statement": "Updating the requirements…",
+    "resolve": "Recording the resolution…",
+}
+
+
 def act(action, case="", **kwargs):
-    response = api("/action", {"action": action, "case": case, **kwargs})
+    with st.spinner(WORKING.get(action, "Working…"), show_time=True):
+        response = api("/action", {"action": action, "case": case, **kwargs})
     if "id" in response:
         state.next_case = response["id"]
     st.rerun()
