@@ -172,6 +172,13 @@ def turn(
             state["attempts"] += 1
             return state
         state["decision"] = d.model_dump()
+        event(
+            "classification",
+            workflow_id=case,
+            status=d.category,
+            provider=state["mode"],
+            tool=d.tool,
+        )
         state["summary"] = (
             s["original"][:300] + " / " + " / ".join(c[:150] for c in claims[-3:])
         )

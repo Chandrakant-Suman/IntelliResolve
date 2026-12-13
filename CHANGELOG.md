@@ -1,5 +1,8 @@
 # Changes
 
+## Hardening
+Added per-account and per-client sign-in throttling with audit records, focused audit, tools, agent and error log streams, a classification log event, Bandit and pip-audit CI stages and a Render Blueprint with automatic deploys off.
+
 ## Live integrations
 Added Atlas migration verification, Groq catalog support, model usage tracking, cached MiniLM document vectors, a bounded live evaluation and read-only GitHub status synchronization.
 

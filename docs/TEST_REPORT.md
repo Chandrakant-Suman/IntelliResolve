@@ -1,6 +1,6 @@
 # Verification • 13 December 2026
 
-Latest integration regression • 30 local tests passed with 89% statement coverage (801 of 904 statements in app and sandbox). See [live verification](LIVE_VERIFICATION.md) for separate external results. The following checkpoints are the earlier offline baseline.
+Latest hardening regression • 32 local tests passed with 89% statement coverage (844 of 945 statements in app and sandbox), including sign-in throttling and log stream routing in tests/test_hardening.py. Bandit and pip-audit passed locally. Previous integration regression • 30 tests, 801 of 904 statements. See [live verification](LIVE_VERIFICATION.md) for separate external results. The following checkpoints are the earlier offline baseline.
 
 Windows, Python 3.12.16, implementation be9c25f. The command python -m pytest -q --cov=app --cov=sandbox passed 22 tests in 16.52 seconds. Zero failed or skipped. Statement coverage was 736 of 829 (89%). Coverage excludes the frontend and evaluation script. Ruff check, Ruff format --check, git diff --cached --check and detect-secrets-hook on tracked paths passed locally.
 

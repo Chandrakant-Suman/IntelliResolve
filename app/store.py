@@ -101,11 +101,9 @@ class Store:
         if self.client is not None:
             return [r["data"] for r in self.docs.find(query).sort("created", 1)]
         with closing(sqlite3.connect(self.path)) as db:
-            sql = (
-                "SELECT data FROM records WHERE "
-                + " AND ".join(k + "=?" for k in query)
-                + " ORDER BY created"
-            )
+            # Column names come only from the fixed keys above; values are bound.
+            where = " AND ".join(k + "=?" for k in query)
+            sql = f"SELECT data FROM records WHERE {where} ORDER BY created"  # nosec B608
             return [json.loads(r[0]) for r in db.execute(sql, tuple(query.values()))]
 
     def reserve(self, limit: int) -> bool:

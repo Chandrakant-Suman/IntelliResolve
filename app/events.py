@@ -12,18 +12,54 @@ logger = logging.getLogger("intelliresolve")
 logger.propagate = False
 
 
-def configure(level: str, hosted: bool):
+# Events copied to a focused stream in addition to application.jsonl.
+CATEGORIES = {
+    "audit": {"login", "transition", "approval"},
+    "tools": {
+        "sandbox_read",
+        "patch_validation",
+        "semantic_retrieval",
+        "lexical_fallback",
+        "sandbox_sync_failed",
+        "sandbox_revision_changed",
+        "sandbox_publication_started",
+        "sandbox_publication_completed",
+    },
+    "agent": {"classification", "provider_"},
+}
+
+
+def _only(category: str):
+    def check(record: logging.LogRecord) -> bool:
+        if category == "errors":
+            return record.levelno >= logging.ERROR
+        name = getattr(record, "event_name", "")
+        return any(
+            name == item or (item.endswith("_") and name.startswith(item))
+            for item in CATEGORIES[category]
+        )
+
+    return check
+
+
+def configure(level: str, hosted: bool, directory: str | Path = "logs"):
     for old in logger.handlers[:]:
         logger.removeHandler(old)
         old.close()
     if hosted:
-        handler = logging.StreamHandler(sys.stdout)
+        logger.addHandler(logging.StreamHandler(sys.stdout))
     else:
-        Path("logs").mkdir(exist_ok=True)
-        handler = RotatingFileHandler(
-            "logs/application.jsonl", maxBytes=1000000, backupCount=3, encoding="utf8"
-        )
-    logger.addHandler(handler)
+        Path(directory).mkdir(exist_ok=True)
+        for name in ("application", "errors", *CATEGORIES):
+            handler = RotatingFileHandler(
+                Path(directory) / f"{name}.jsonl",
+                maxBytes=1000000,
+                backupCount=3,
+                encoding="utf8",
+            )
+            if name != "application":
+                handler.addFilter(_only(name))
+            logger.addHandler(handler)
     logger.setLevel(level)
 
 
@@ -56,4 +92,5 @@ def event(name: str, level: int = logging.INFO, **fields):
                 **safe,
             )
         ),
+        extra={"event_name": name},
     )

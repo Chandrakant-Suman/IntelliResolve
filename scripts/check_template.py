@@ -1,6 +1,7 @@
 """Check the Git index, including partially staged files, without printing values."""
 
-import subprocess
+# Fixed git invocation with constant arguments only.
+import subprocess  # nosec B404
 import sys
 
 
@@ -29,6 +30,7 @@ def valid(text: str) -> bool:
 
 
 if __name__ == "__main__":
-    content = subprocess.check_output(["git", "show", ":.env.example"], text=True)
+    command = ["git", "show", ":.env.example"]
+    content = subprocess.check_output(command, text=True)  # nosec B603
     if not valid(content):
         sys.exit("Invalid staged .env.example. Keep all credential placeholders empty.")

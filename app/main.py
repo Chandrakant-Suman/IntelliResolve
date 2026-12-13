@@ -66,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = FastAPI(title="IntelliResolve", lifespan=lifespan)
     api.state.cfg = cfg
     api.state.sessions = {}
+    api.state.failures = {}
     api.include_router(router)
 
     @api.exception_handler(RequestValidationError)

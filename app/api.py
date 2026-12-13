@@ -1,3 +1,4 @@
+import logging
 from secrets import token_urlsafe
 from threading import RLock
 from time import monotonic
@@ -9,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.agent import turn
 from app.engineering import inspect_case, validate_patch
+from app.events import event
 from app.github import publish_review, sync_publications, target
 from app.knowledge import publish
 from app.ownership import follow, reminders
@@ -43,17 +45,51 @@ class Action(BaseModel, extra="forbid"):
     ref: str = Field(default="", max_length=100)
 
 
+# Failed sign-ins per account and per client address within a sliding window.
+WINDOW, ACCOUNT_LIMIT, CLIENT_LIMIT = 900, 5, 20
+
+
+def throttled(failures: dict, keys: tuple[str, str], now: float) -> bool:
+    if len(failures) > 5000:  # bound memory when many unknown names are tried
+        for key in [k for k, v in failures.items() if not v or now - v[-1] >= WINDOW]:
+            del failures[key]
+    for key, limit in zip(keys, (ACCOUNT_LIMIT, CLIENT_LIMIT), strict=True):
+        recent = [t for t in failures.get(key, []) if now - t < WINDOW]
+        failures[key] = recent
+        if len(recent) >= limit:
+            return True
+    return False
+
+
 @router.post("/login")
 def login(request: Request, data: Login):
     state = request.app.state
+    now = monotonic()
+    keys = ("account:" + data.name, "client:" + getattr(request.client, "host", ""))
+    with lock:
+        if throttled(state.failures, keys, now):
+            event("login", logging.WARNING, status="throttled")
+            state.store.audit(data.name, "login", "session", "throttled")
+            raise HTTPException(
+                429,
+                "Too many failed attempts. Try again later.",
+                {"Retry-After": "900"},
+            )
     users = state.store.find("users", key=data.name)
     try:
         if not users or not hasher.verify(
             users[0]["hash"], data.password.get_secret_value()
         ):
-            raise HTTPException(401, "Invalid login")
+            raise VerifyMismatchError()
     except VerifyMismatchError as exc:
+        with lock:
+            for key in keys:
+                state.failures.setdefault(key, []).append(now)
+        event("login", logging.WARNING, status="rejected")
+        state.store.audit(data.name, "login", "session", "rejected")
         raise HTTPException(401, "Invalid login") from exc
+    state.failures.pop(keys[0], None)
+    event("login", status="ok")
     token = token_urlsafe(32)
     state.sessions[token] = (data.name, monotonic() + 3600)
     state.store.audit(data.name, "login", "session", "ok")

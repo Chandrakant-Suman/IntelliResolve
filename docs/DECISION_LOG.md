@@ -1,5 +1,9 @@
 # Decisions
 
+## ADR 10 • Hardening before hosting
+
+Context: the security notes required login throttling before any public deployment, and CI lacked static and dependency scanning. Options considered: a reverse-proxy rate limiter, a third-party limiter package, or an in-process sliding window. Selected an in-process window (5 failed sign-ins per account, 20 per client address, 15 minutes, HTTP 429 with Retry-After) because the service already runs as one worker, it needs no new dependency or paid edge service, and every rejection is audited. Trade-off: counters reset on restart and are not shared across workers. Selected Bandit and pip-audit because both are free, run on standard runners and fail the job on findings. Runtime logs are now split into focused rotating streams (audit, tools, agent, errors) alongside application.jsonl, so investigation does not require filtering one file. A Render Blueprint with automatic deploys off keeps the CI-gated deploy hook as the only deployment path.
+
 ## ADR 9 • Live integrations
 
 Use an explicit non-overwriting Atlas migration instead of automatic fallback to preserve identity, approvals and request budgets. Verify provider generation separately from catalog access. Only the dedicated sandbox receives approved publications. Read-only status synchronization extends ADR 5 without allowing remote closure to substitute for human validation. Isolate synthetic evaluation cases but share the live daily counter to prevent budget bypass.
@@ -23,4 +27,4 @@ ADR 3 Use disposable synthetic SQLite fixtures and allowlisted strategy diffs. N
 ADR 4 Require structured field edits and independent review. Conservative field conflicts need human resolution. Tickets stay local.
 ADR 5 Local model and FAISS optional for memory limits. Lexical fallback tested. Similarity flags candidates only. Single scheduler process with daily in-app reminders. No remote sync.
 ADR 6 Argon2 and expiring in-memory sessions avoid stored bearer credentials. Single-process staff workspace only. See SECURITY.md for limitations.
-ADR 7 Keep deterministic tests separate from live inference. Deployment is opt-in and exact-SHA gated. Coverage and secret checks run in CI. Static and dependency scans are not included.
+ADR 7 Keep deterministic tests separate from live inference. Deployment is opt-in and exact-SHA gated. Coverage and secret checks run in CI. Static and dependency scans are covered in ADR 10.

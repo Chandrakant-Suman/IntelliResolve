@@ -1,0 +1,31 @@
+# Render Blueprint for the FastAPI backend on the free instance type.
+# Automatic deploys are off: .github/workflows/deploy.yml triggers the deploy hook
+# only after CI succeeds on the exact main commit. Secrets marked sync: false are
+# entered in the Render dashboard and never committed. Proxy headers let sign-in
+# throttling see the client address instead of Render's proxy.
+services:
+  - type: web
+    name: intelliresolve-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips '*'
+    healthCheckPath: /ready
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: DATABASE
+        value: mongo
+      - key: DATABASE_NAME
+        value: intelliresolve
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SANDBOX_MODE
+        value: fixture
+      - key: LOG_LEVEL
+        value: INFO
